@@ -17,27 +17,30 @@ canvas{display:block;width:540px;height:960px}
    ========================================================================== */
 const W = 1080, H = 1920, FPS = 30;
 const T = {
-  // 1 · hook + logo
-  line: [0.4, 2.6], icon: [2.3, 4.0], hit: 4.0, wordmark: 4.5, tag1: 5.5, tag2: 6.5, tagOut: 7.4, morph: [7.75, 8.75],
-  // 2 · social
-  social: [8.75, 20.6], w1: 9.0, w2: 10.0, w3: 11.0, wOut: 13.75, explore: 12.5, fan: 14.5, com1: 15.0, com2: 15.5, comOut: 18.3,
-  livePush: [18.6, 20.4],
+  // 0 · promotional hook (no logo yet), then "meet Wateeno"
+  hook: [0.5, 1.0, 1.5, 2.0], hookL1: 2.5, hookL2: 3.0, hookOut: 4.3, meet: 4.75,
+  // 1 · logo
+  line: [4.8, 6.6], icon: [6.3, 7.0], hit: 7.0, wordmark: 7.5, tag1: 8.5, tag2: 9.5, tagOut: 10.4, morph: [10.75, 11.75],
+  // 2 · social: feed → explore → profile clip → profile → search → home → LIVE ring
+  social: [11.75, 30.3], w1: 12.0, w2: 13.0, w3: 14.0, wOut: 15.6, explore: 15.0,
+  clip: [17.0, 20.0], clipT: 17.25, profile: 20.0, prof1: 20.25, prof2: 20.85, profOut: 22.7,
+  search: 23.0, rows: 23.6, srch1: 23.25, srch2: 23.75, srchOut: 26.7, fan: 27.0, livePush: [28.3, 30.1],
   // 3 · live
-  live: [19.7, 31.0], liveT: 20.75, liveOut: 24.0, tap: 24.25, room: [24.4, 25.0], roomT: 25.5, roomOut: 29.0,
-  pad: 29.5, padTap: 30.0, padZoom: [30.2, 31.0],
+  live: [29.2, 40.0], liveT: 30.5, liveOut: 33.3, tap: 33.5, room: [33.65, 34.25], roomT: 34.5, roomOut: 37.4, roomSwipe: 37.0,
+  pad: 38.5, padTap: 39.0, padZoom: [39.2, 40.0],
   // 4 · games (one bar each)
-  games: 31.0, ludo: 31.0, jack: 33.0, carrom: 35.0, pool: 37.0, chess: 39.0, ohno: 41.0, mafia: 43.0, flash: 45.0,
-  challenge: 31.0, challengeOut: 34.6, play: 35.0, playOut: 38.7,
+  games: 40.0, ludo: 40.0, jack: 42.0, carrom: 44.0, pool: 46.0, chess: 48.0, ohno: 50.0, mafia: 52.0, flash: 54.0,
+  challenge: 40.0, challengeOut: 43.6, play: 44.0, playOut: 47.7,
   // leaderboard
-  lb: 46.0, top: 46.0, topOut: 48.4, compete: 48.75, competeOut: 52.0,
+  lb: 55.0, top: 55.0, topOut: 57.4, compete: 57.75, competeOut: 61.0,
   // 5 · community
-  flip: [52.25, 52.85], chats: 52.85, plane: 55.0, groups: 57.5, comm1: 53.0, comm2: 55.5, commOut: 59.6,
-  theme: 60.0, themeWipe: [61.0, 61.5], moon: [61.6, 62.6],
-  // 6 · coming soon
-  soon: 62.4, cards: 63.25, cardGap: 1.15, more1: 70.75, more2: 71.25, soonHit: 72.5, soonOut: 74.5,
+  flip: [61.25, 61.85], chats: 61.85, plane: 63.75, groups: 65.0, comm1: 62.0, comm2: 64.0, commOut: 66.6,
+  theme: 67.0, themeWipe: [67.75, 68.25], moon: [68.35, 69.35],
+  // 6 · coming soon (the app's own "soon" services row)
+  soon: 69.15, panel: 69.9, svc: 70.6, svcGap: .75, panelOut: 75.2, more1: 75.5, more2: 76.0, soonHit: 77.5, soonOut: 79.5,
   // 7 · brand
-  brand: 75.0, home: 75.0, appTap: 76.75, appOpen: [77.0, 78.0], wm2: 78.0, sweep2: 78.2, end1: 78.75, cta: 80.25, stores: 80.9,
-  end: 83.0
+  brand: 80.0, home: 80.0, appTap: 81.75, appOpen: [82.0, 83.0], wm2: 83.0, sweep2: 83.2, end1: 83.75, cta: 85.25, stores: 85.9,
+  end: 88.0
 };
 window.TOTAL = T.end;
 
@@ -62,8 +65,9 @@ const IMG = {}, FILES = {
   plat: 'assets/ui-platforms-list.jpg', homeDark: 'assets/ui-home-dark.jpg', chair: 'assets/game-chair.jpg', carrom: 'assets/game-carrom.jpg',
   jack: 'assets/game-jackaroo.jpg', ludo: 'assets/game-ludo.jpg', chess: 'assets/game-chess.jpg', mafia: 'assets/game-mafia.jpg',
   light: 'assets/ui-theme-light.jpg', dark: 'assets/ui-theme-dark.jpg',
+  plat2: 'assets/ui-platforms-light.jpg', search: 'assets/ui-search.jpg', profile: 'assets/ui-profile.jpg', room2: 'assets/live-room-speakers.jpg',
 };
-const MAXF = { v1: 2189, v2: 135, v3: 386 };
+const MAXF = { v1: 2189, v2: 135, v3: 386, v4: 193 };
 const FC = new Map(), MISSING = new Set(), LAST = {};
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(src); i.src = src; });
 function vf(v, sec) {
@@ -73,7 +77,8 @@ function vf(v, sec) {
   MISSING.add(k); return LAST[v] || IMG.icon;
 }
 // crop boxes that remove the phone's status bar / nav bar (no personal notifications on screen)
-const CROP = { shot: [0, 110, 1080, 2185], v1: [0, 36, 566, 1190], v2: [0, 0, 720, 1444], v3: [0, 0, 720, 1494], home: [0, 0, 620, 1280] };
+const CROP = { shot: [0, 110, 1080, 2185], v1: [0, 36, 566, 1190], v2: [0, 0, 720, 1444], v3: [0, 0, 720, 1494], home: [0, 0, 620, 1280],
+  plat2: [0, 110, 1080, 2178], room2: [0, 110, 1080, 2145], search: [0, 0, 1080, 2170], profile: [0, 0, 1080, 2235], v4: [0, 0, 1080, 1920] };
 // draw a crop of img to cover w x h, zoom around a focus point (fx,fy in crop 0..1)
 function cover(c, img, crop, w, h, zoom = 1, fx = .5, fy = .5, oy = 0) {
   const [sx, sy, sw, sh] = crop; const s = Math.max(w / sw, h / sh) * zoom;
@@ -83,6 +88,14 @@ function cover(c, img, crop, w, h, zoom = 1, fx = .5, fy = .5, oy = 0) {
   return { s, dx, dy, sx, sy }; // map: screenX = dx + (imgX - sx) * s
 }
 
+function fitMap(crop, w, h) { const [sx, sy, sw, sh] = crop, s = Math.min(w / sw, h / sh); return { s, dx: (w - sw * s) / 2, dy: (h - sh * s) / 2, sx, sy }; }
+function fit(c, img, crop, w, h) {
+  const [sx, sy, sw, sh] = crop, m = fitMap(crop, w, h), dw = sw * m.s, dh = sh * m.s;
+  if (m.dy > .5) { c.drawImage(img, sx, sy, sw, 1, 0, 0, w, m.dy + 1); c.drawImage(img, sx, sy + sh - 1, sw, 1, 0, m.dy + dh - 1, w, h - m.dy - dh + 1); }
+  if (m.dx > .5) { c.drawImage(img, sx, sy, 1, sh, 0, 0, m.dx + 1, h); c.drawImage(img, sx + sw - 1, sy, 1, sh, m.dx + dw - 1, 0, w - m.dx - dw + 1, h); }
+  c.drawImage(img, sx, sy, sw, sh, m.dx, m.dy, dw, dh); return m;
+}
+const mp = (m, x, y) => [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s];
 /* ---------- layers ---------- */
 const ctx = document.getElementById('c').getContext('2d');
 const LAY = [mk(W, H), mk(W, H), mk(W, H), mk(W, H), mk(W, H), mk(W, H)];
@@ -226,12 +239,26 @@ function sweepImg(c, img, x, y, w, h, p) { // light sweep clipped to image alpha
 /* ======================= SCENES ======================= */
 const ICON = { cx: 540, cy: 790, w: 600 }; ICON.h = ICON.w * 778 / 827;
 
+const HOOK = [['تواصل', () => vf('v1', 5.0), CROP.v1, 'w'], ['شارك', () => IMG.profile, CROP.profile, 'w'], ['العب', () => IMG.ludo, CROP.shot, 'gold'], ['نافس', () => vf('v1', 44.0), CROP.v1, 'red']];
+function sHook(c, t) {
+  const i = HOOK.findIndex((h, j) => t >= T.hook[j] && (j === 3 || t < T.hook[j + 1]));
+  if (i >= 0 && t < T.hookL1) { // each word slams in over a glimpse of the app, blurred and dark
+    const [, src, crop] = HOOK[i], lt = t - T.hook[i], z = 1.15 + lt * .25;
+    c.save(); c.globalAlpha = .55; c.filter = 'blur(10px) brightness(.55) saturate(1.2)'; c.translate(540, 960); c.scale(z, z); c.translate(-540, -960); cover(c, src(), crop, W, H); c.restore();
+    flash(c, t, T.hook[i], .25, .35);
+  }
+  HOOK.forEach(([w, , , sty], j) => words(c, t, [[w, sty]], { x: 540, y: 1020, size: 210, t0: T.hook[j], tOut: j < 3 ? T.hook[j + 1] - .02 : T.hookL1 - .05, dur: .22 }));
+  words(c, t, [['كل', 'w'], ['ما', 'w'], ['تحبه...', 'w']], { x: 540, y: 880, size: 110, t0: T.hookL1, tOut: T.hookOut, stagger: .1 });
+  words(c, t, [['في', 'w'], ['مكان واحد', 'pill']], { x: 540, y: 1060, size: 110, t0: T.hookL2, tOut: T.hookOut, stagger: .16 });
+}
 function sIntro(c, t) {
-  backdrop(c, t, PAL.red, PAL.deep, P(t, 0, 3) * .9 + .1);
+  backdrop(c, t, PAL.red, PAL.deep, P(t, 0, 6) * .9 + .1);
   particles(c, t, PAL.white, P(t, .5, 3));
-  const drift = 1 + .06 * P(t, 4, 8.75), mo = E.io(P(t, ...T.morph));
+  if (t < T.meet) { sHook(c, t); return; }
+  words(c, t, [['تعرّف', 'w'], ['على', 'w']], { x: 540, y: 380, size: 92, t0: T.meet, tOut: T.tagOut, stagger: .14 });
+  const drift = 1 + .06 * P(t, T.hit, T.morph[1]), mo = E.io(P(t, ...T.morph));
   // 1. a red light traces the icon's rounded square
-  const lp = E.io(P(t, ...T.line)), lo = 1 - P(t, 3.2, 4.0);
+  const lp = E.io(P(t, ...T.line)), lo = 1 - P(t, T.hit - .8, T.hit);
   if (lp > 0 && lo > 0) {
     const w = ICON.w * .93, h = ICON.h * .93, r = 140; const per = 2 * (w + h) - 8 * r + 2 * Math.PI * r;
     c.save(); c.globalAlpha = lo; c.strokeStyle = '#ff2240'; c.lineWidth = 6; c.shadowColor = '#ff1a3a'; c.shadowBlur = 40;
@@ -269,7 +296,7 @@ function sIntro(c, t) {
     c.fillStyle = '#000'; c.fillRect(x - w / 2, y - h / 2, w, h);
     c.restore();
     c.save(); rr(c, x - w / 2, y - h / 2, w, h, r); c.clip(); c.translate(x - w / 2, y - h / 2); c.globalAlpha = cl(mo * 1.6 - .2);
-    cover(c, vf('v1', 3.0), CROP.v1, w, h); c.restore();
+    fit(c, vf('v1', 3.0), CROP.v1, w, h); c.restore();
     c.save(); c.globalAlpha = 1 - cl(mo * 2.4); c.drawImage(IMG.icon, x - w / 2 / .93, y - h / 2 / .93, w / .93, h / .93); c.restore();
     c.save(); c.strokeStyle = `rgba(255,40,70,${.8 * (1 - mo)})`; c.lineWidth = 4; c.shadowColor = '#ff1a3a'; c.shadowBlur = 30; rr(c, x - w / 2, y - h / 2, w, h, r); c.stroke(); c.restore();
   }
@@ -283,14 +310,39 @@ function phoneT(t) {
 }
 function socialContent(t) {
   return (c, w, h) => {
-    const ex = E.io(P(t, T.explore - .15, T.explore + .3)), fn = E.io(P(t, T.fan - .15, T.fan + .3));
-    if (ex < 1) { c.save(); c.translate(w * ex, 0); cover(c, vf('v1', 3.0 + (t - T.social[0]) * 1.45), CROP.v1, w, h); c.restore(); }
-    if (ex > 0 && fn < 1) { c.save(); c.translate(-w * (1 - ex) + w * fn, 0); cover(c, vf('v1', 20.0 + (t - T.explore) * 3.6), CROP.v1, w, h); c.restore(); }
-    if (fn > 0) { c.save(); c.translate(-w * (1 - fn), 0); cover(c, IMG.homeDark, CROP.home, w, h); c.restore(); }
+    const sl = a => E.io(P(t, a - .15, a + .3));
+    const segs = [
+      [0, () => fit(c, vf('v1', 3.0 + (t - T.social[0]) * 1.45), CROP.v1, w, h)],
+      [T.explore, () => fit(c, vf('v1', 20.0 + (t - T.explore) * 3.6), CROP.v1, w, h)],
+      [T.profile, () => fit(c, IMG.profile, CROP.profile, w, h)],
+      [T.search, () => searchScreen(c, t, w, h)],
+      [T.fan, () => fit(c, IMG.homeDark, CROP.home, w, h)],
+    ];
+    for (let i = 0; i < segs.length; i++) {
+      const a = segs[i][0], nx = segs[i + 1]?.[0] ?? 1e9, pin = i === 0 ? 1 : sl(a), pout = sl(nx);
+      if (pin <= 0 || pout >= 1) continue;
+      c.save(); c.translate(-w * (1 - pin) + w * pout, 0); segs[i][1](); c.restore();
+    }
   };
 }
+// search: the bar lights up, a caret blinks, then the people list fills in row by row
+const ROWS = [236, 629, 1023, 1416, 1810];
+function searchScreen(c, t, w, h) {
+  const m = fit(c, IMG.search, CROP.search, w, h), lt = t - T.search;
+  c.save(); c.fillStyle = '#ffffff'; c.fillRect(0, mp(m, 0, 228)[1], w, h); c.restore();
+  ROWS.forEach((y, i) => {
+    const p = E.out(P(t, T.rows + i * .16, T.rows + i * .16 + .45)); if (p <= 0) return;
+    const y1 = Math.min(y + 393, 2170), [, dy] = mp(m, 0, y);
+    c.save(); c.globalAlpha = p; c.drawImage(IMG.search, 0, y, 1080, y1 - y, m.dx, dy + (1 - p) * 40, 1080 * m.s, (y1 - y) * m.s); c.restore();
+  });
+  const [bx, by] = mp(m, 540, 38), gp = .5 + .5 * Math.sin(lt * 6);
+  c.save(); c.strokeStyle = `rgba(60,160,255,${.5 + .5 * gp * (1 - P(t, T.rows + .8, T.rows + 1.4))})`; c.lineWidth = 3; c.shadowColor = '#3ca0ff'; c.shadowBlur = 20;
+  rr(c, mp(m, 36, 4)[0], mp(m, 0, 4)[1], 1008 * m.s, 68 * m.s, 34 * m.s); c.stroke(); c.restore();
+  if (Math.floor(lt * 2.5) % 2 === 0 && t < T.rows + 1.2) { c.fillStyle = '#5fb4ff'; c.fillRect(mp(m, 912, 0)[0], by - 12, 2.5, 24); }
+  ripple(c, bx, by, t, T.search + .25, '90,170,255');
+}
 const RING = { u: 258, v: 225 }; // LIVE ring centre in ui-home-dark
-function ringScreen(t) { const ph = phoneT(t); const sc = Math.max(SC.w / 620, SC.h / 1280); return perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + RING.u * sc, PH.bez + RING.v * sc); }
+function ringScreen(t) { const ph = phoneT(t), [u, v] = mp(fitMap(CROP.home, SC.w, SC.h), RING.u, RING.v); return perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v); }
 
 function sSocial(c, t) {
   const L = layer(0), k = L.ctx;
@@ -298,9 +350,9 @@ function sSocial(c, t) {
   const ph = phoneT(t), fanP = E.outE(P(t, T.fan, T.fan + 1.2));
   // side phones fan out behind
   if (fanP > 0) {
-    const side = [[-1, vf('v1', 34.3 + (t - T.fan) * .35), CROP.v1], [1, vf('v1', 24 + (t - T.fan) * 1.2), CROP.v1]];
+    const side = [[-1, IMG.search, CROP.search], [1, IMG.profile, CROP.profile]];
     for (const [d, img, crop] of side) {
-      const pc = phone((c2, w, h) => cover(c2, img, crop, w, h));
+      const pc = phone((c2, w, h) => fit(c2, img, crop, w, h));
       const S = layer(4); persp(S.ctx, pc, 540 + d * lerp(0, 380, fanP), ph.cy + 40, ph.s * .8, (d * -24 * D2R) + ph.ry * .5, d * 4 * D2R * fanP);
       k.save(); k.globalAlpha = fanP; k.filter = 'blur(3px) brightness(.62)'; k.drawImage(S, 0, 0); k.restore();
     }
@@ -308,13 +360,23 @@ function sSocial(c, t) {
   phoneShadow(k, ph.cx, ph.cy, ph.s);
   persp(k, phone(socialContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
   // headline words: one big word per beat
-  const big = [['انشر', T.w1, T.w2], ['اكتشف', T.w2, T.w3], ['تواصل', T.w3, T.wOut]];
-  big.forEach(([s, a, b], i) => {
-    words(k, t, [[s, i === 2 ? 'red' : 'w']], { x: 540, y: 330, size: 150, t0: a, tOut: b - .05, dur: .4 });
-  });
+  const big = [['تصفّح', T.w1, T.w2], ['تفاعل', T.w2, T.w3], ['اكتشف', T.w3, T.wOut]];
+  big.forEach(([s, a, b], i) => words(k, t, [[s, i === 2 ? 'red' : 'w']], { x: 540, y: 330, size: 150, t0: a, tOut: b - .05, dur: .4 }));
   underline(k, t, 540, 372, 220, T.w1, T.wOut);
-  words(k, t, [['أصدقاؤك', 'w'], ['ومجتمعك', 'w']], { x: 540, y: 250, size: 84, t0: T.com1, tOut: T.comOut, stagger: .14 });
-  words(k, t, [['في', 'w'], ['مكان واحد', 'pill']], { x: 540, y: 390, size: 84, t0: T.com2, tOut: T.comOut, stagger: .14 });
+  words(k, t, [['انشر', 'w'], ['كل ما تحب', 'pill']], { x: 540, y: 250, size: 96, t0: T.prof1, tOut: T.profOut, stagger: .16 });
+  words(k, t, [['وشارك', 'w'], ['محتواك', 'red'], ['مع', 'w'], ['الجميع', 'w']], { x: 540, y: 390, size: 74, t0: T.prof2, tOut: T.profOut, stagger: .1 });
+  words(k, t, [['ابحث', 'w'], ['عن', 'w'], ['أصدقائك', 'w']], { x: 540, y: 250, size: 92, t0: T.srch1, tOut: T.srchOut, stagger: .12 });
+  words(k, t, [['وتابع', 'w'], ['من تحب', 'pill']], { x: 540, y: 395, size: 84, t0: T.srch2, tOut: T.srchOut, stagger: .16 });
+  // the profile clip plays full-screen between the phone shots
+  const cin = P(t, T.clip[0] - .12, T.clip[0] + .18), cout = P(t, T.clip[1] - .15, T.clip[1] + .15);
+  if (cin > 0 && cout < 1) {
+    const img = vf('v4', 1.0 + (t - T.clip[0]) * 1.15), pi = E.io(cin), po = E.io(cout);
+    k.save(); k.beginPath(); k.rect(W * (1 - pi), 0, W, H); k.clip();
+    if (po > 0) { k.translate(540, 960); k.scale(1 + po * .5, 1 + po * .5); k.translate(-540, -960); k.globalAlpha = 1 - po; }
+    k.fillStyle = '#000'; k.fillRect(0, 0, W, H); k.drawImage(img, 0, 0, W, H); k.restore();
+    words(k, t, [['صفحتك...', 'w'], ['بأسلوبك', 'pill']], { x: 540, y: 300, size: 100, t0: T.clipT, tOut: T.clip[1] - .3, stagger: .2 });
+    flash(k, t, T.clip[1], .3, .5);
+  }
   // push into the LIVE ring
   const zp = E.inE(P(t, ...T.livePush));
   if (zp > 0) {
@@ -326,24 +388,29 @@ function sSocial(c, t) {
 
 /* ---------- live ---------- */
 function liveT(t) { const p = P(t, T.live[0], T.padZoom[0]); return { cx: 540, cy: 1150, s: .98 + .05 * E.sine(p), ry: lerp(9, -8, E.sine(p)) * D2R, rz: lerp(1, -1, p) * D2R }; }
-const PLAT = CROP.shot;
-function platView(t, w, h) { const p = E.io(P(t, T.live[0] + .3, T.tap - .2)); return { zoom: 1.18, fy: lerp(.85, .0, p) }; }
-const JOIN = { x: 222, y: 726 }, CARD1 = [30, 370, 1020, 425], PAD = { x: 916, y: 188 };
+const JOIN = { x: 234, y: 906 }, CARD1 = [38, 446, 1004, 548], PAD = { x: 916, y: 188 }, SPK = { x: 284, y: 1000, r: 108 };
 function liveContent(t) {
   return (c, w, h) => {
-    const rp = E.io(P(t, ...T.room));
-    const v = platView(t, w, h); const m = cover(c, IMG.plat, PLAT, w, h, v.zoom, .5, v.fy);
+    const rp = E.io(P(t, ...T.room)), sw = E.io(P(t, T.roomSwipe - .15, T.roomSwipe + .3));
+    const m = fit(c, IMG.plat2, CROP.plat2, w, h);
     if (rp > 0) { // the tapped card grows into the room
-      const x0 = m.dx + (CARD1[0] - m.sx) * m.s, y0 = m.dy + (CARD1[1] - m.sy) * m.s, w0 = CARD1[2] * m.s, h0 = CARD1[3] * m.s;
+      const [x0, y0] = mp(m, CARD1[0], CARD1[1]), w0 = CARD1[2] * m.s, h0 = CARD1[3] * m.s;
       const x = lerp(x0, 0, rp), y = lerp(y0, 0, rp), ww = lerp(w0, w, rp), hh = lerp(h0, h, rp);
       c.save(); rr(c, x, y, ww, hh, lerp(30, 0, rp)); c.clip(); c.globalAlpha = cl(rp * 3);
-      c.fillStyle = '#0b0b0d'; c.fillRect(x, y, ww, hh); c.translate(x, y); cover(c, IMG.chair, CROP.shot, ww, hh); c.restore();
+      c.fillStyle = '#0b0b0d'; c.fillRect(x, y, ww, hh); c.translate(x, y); c.translate(-ww * sw, 0);
+      const m2 = fit(c, IMG.room2, CROP.room2, ww, hh);
+      if (rp >= 1) { // the speaker is talking
+        const [sx, sy] = mp(m2, SPK.x, SPK.y);
+        for (let k = 0; k < 3; k++) { const p = ((t - T.room[1]) * 1.2 + k / 3) % 1; c.strokeStyle = `rgba(255,200,70,${.7 * (1 - p)})`; c.lineWidth = 3; c.beginPath(); c.arc(sx, sy, SPK.r * m2.s * (1.15 + p * .9), 0, 7); c.stroke(); }
+      }
+      c.restore();
     }
-    if (t < T.room[0]) { const j = [m.dx + (JOIN.x - m.sx) * m.s, m.dy + (JOIN.y - m.sy) * m.s]; ripple(c, j[0], j[1], t, T.tap); }
-    if (t > T.room[1]) {
-      const sc = Math.max(w / PLAT[2], h / PLAT[3]); const px = (PAD.x - PLAT[0]) * sc, py = (PAD.y - PLAT[1]) * sc;
-      const gp = P(t, T.pad, T.padTap); if (gp > 0) { c.save(); c.strokeStyle = `rgba(255,200,80,${.9 * Math.sin(gp * Math.PI * 3) ** 2})`; c.lineWidth = 5; c.shadowColor = '#ffc04a'; c.shadowBlur = 25; c.beginPath(); c.arc(px, py, 44, 0, 7); c.stroke(); c.restore(); }
-      ripple(c, px, py, t, T.padTap, '255,210,110');
+    if (t < T.room[0]) { const [jx, jy] = mp(m, JOIN.x, JOIN.y); ripple(c, jx, jy, t, T.tap); }
+    if (sw > 0) { // swipe to a room with a game on
+      c.save(); c.translate(w * (1 - sw), 0); const m3 = fit(c, IMG.chair, CROP.shot, w, h);
+      const [px, py] = mp(m3, PAD.x, PAD.y), gp = P(t, T.pad, T.padTap);
+      if (gp > 0) { c.save(); c.strokeStyle = `rgba(255,200,80,${.9 * Math.sin(gp * Math.PI * 3) ** 2})`; c.lineWidth = 5; c.shadowColor = '#ffc04a'; c.shadowBlur = 25; c.beginPath(); c.arc(px, py, 44, 0, 7); c.stroke(); c.restore(); }
+      ripple(c, px, py, t, T.padTap, '255,210,110'); c.restore();
     }
   };
 }
@@ -374,8 +441,8 @@ function sLive(c, t) {
   const zs = E.inE(P(t, ...T.livePush)), [rx0, ry0] = ringScreen(t), RC = [lerp(rx0, 540, zs), lerp(ry0, 960, zs)];
   if (rv < 1) { const r = 60 + E.in2(rv) * 1500; c.beginPath(); c.arc(RC[0], RC[1], r, 0, 7); c.clip(); }
   if (zp > 0) {
-    const sc = Math.max(SC.w / PLAT[2], SC.h / PLAT[3]);
-    const [px, py] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + (PAD.x - PLAT[0]) * sc, PH.bez + (PAD.y - PLAT[1]) * sc);
+    const [u, v] = mp(fitMap(CROP.shot, SC.w, SC.h), PAD.x, PAD.y);
+    const [px, py] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v);
     const kz = 1 + zp * 9; c.translate(lerp(px, 540, zp), lerp(py, 960, zp)); c.scale(kz, kz); c.translate(-px, -py); c.filter = `blur(${zp * 5}px)`;
   }
   c.drawImage(L, 0, 0); c.restore();
@@ -527,17 +594,17 @@ function sFlash(c, t) {
 function lbT(t) { const p = P(t, T.lb, T.moon[0]); const rise = E.outE(P(t, T.lb, T.lb + .9)); return { cx: 540, cy: 1150 + (1 - rise) * 900, s: .96 + .06 * E.sine(p), ry: lerp(-7, 7, E.sine(P(t, T.lb, T.flip[0]))) * D2R, rz: lerp(-1, 1, p) * D2R }; }
 function commContent(t) {
   return (c, w, h) => {
-    if (t < T.flip[0] + .3) { cover(c, vf('v1', 40.0 + (t - T.lb) * 1.4), CROP.v1, w, h); return; }
+    if (t < T.flip[0] + .3) { fit(c, vf('v1', 40.0 + (t - T.lb) * 1.4), CROP.v1, w, h); return; }
     const sl = (a) => E.io(P(t, a - .15, a + .25));
     const segs = [[T.chats, () => vf('v1', 49.0 + (t - T.chats) * 1.3)], [T.plane, () => vf('v1', 55.0 + (t - T.plane) * 4)], [T.groups, () => vf('v1', 67.0 + (t - T.groups) * 2.2)], [T.theme, () => IMG.light]];
     for (let i = 0; i < segs.length; i++) {
       const [a, f] = segs[i], nx = segs[i + 1]?.[0] ?? 1e9; const pin = i === 0 ? 1 : sl(a), pout = sl(nx);
       if (pin <= 0 || pout >= 1) continue;
-      c.save(); c.translate(-w * (1 - pin) + w * pout, 0); const img = f(); cover(c, img, img === IMG.light ? CROP.shot : CROP.v1, w, h); c.restore();
+      c.save(); c.translate(-w * (1 - pin) + w * pout, 0); const img = f(); fit(c, img, img === IMG.light ? CROP.shot : CROP.v1, w, h); c.restore();
     }
     // theme wipe: dark mode floods out of the toggle
     const wp = E.io(P(t, ...T.themeWipe));
-    if (wp > 0) { const sc = Math.max(w / 1080, h / 2185); const ox = 504 * sc, oy = (1732 - 110) * sc; c.save(); c.beginPath(); c.arc(ox, oy, wp * 1500, 0, 7); c.clip(); cover(c, IMG.dark, CROP.shot, w, h); c.restore(); }
+    if (wp > 0) { const [ox, oy] = mp(fitMap(CROP.shot, w, h), 504, 1732); c.save(); c.beginPath(); c.arc(ox, oy, wp * 1500, 0, 7); c.clip(); fit(c, IMG.dark, CROP.shot, w, h); c.restore(); }
   };
 }
 const MOON = { x: 768, y: 1572 };
@@ -562,8 +629,8 @@ function sCommunity(c, t) {
   // push into the moon of the dark theme
   const zp = E.inE(P(t, ...T.moon));
   if (zp > 0) {
-    const sc = Math.max(SC.w / 1080, SC.h / 2185);
-    const [mx, my] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + MOON.x * sc, PH.bez + (MOON.y - 110) * sc);
+    const [u, v] = mp(fitMap(CROP.shot, SC.w, SC.h), MOON.x, MOON.y);
+    const [mx, my] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v);
     const kz = 1 + zp * 16; c.save(); c.translate(lerp(mx, 540, zp), lerp(my, 960, zp)); c.scale(kz, kz); c.translate(-mx, -my); c.filter = `blur(${zp * 4}px)`; c.drawImage(L, 0, 0); c.restore();
     c.fillStyle = `rgba(0,0,0,${E.in2(zp) * .75})`; c.fillRect(0, 0, W, H);
   } else c.drawImage(L, 0, 0);
@@ -641,7 +708,7 @@ function sSoon(c, t) {
   // haze
   for (let i = 0; i < 5; i++) glow(c, (i * 260 + lt * 30) % 1400 - 160, 600 + i * 260, 420, 'rgba(120,120,140,A)', .06);
   particles(c, t, PAL.white, .5);
-  for (let i = SERV.length - 1; i >= 0; i--) { const a = T.cards + i * T.cardGap; const p = P(t, a, a + 2.1); if (p > 0 && p < 1) serviceCard(c, i, p, t); }
+  soonPanel(c, t);
   words(c, t, [['وتينو...', 'w']], { x: 540, y: 760, size: 92, t0: T.more1, tOut: T.soonOut, stagger: .1 });
   words(c, t, [['والمزيد', 'w'], ['قادم', 'red']], { x: 540, y: 900, size: 92, t0: T.more2, tOut: T.soonOut, stagger: .18 });
   const sp = E.outE(P(t, T.soonHit, T.soonHit + .6)), sq = E.in2(P(t, T.soonOut, T.soonOut + .5));
@@ -668,6 +735,35 @@ function sSoon(c, t) {
   if (wp > 0) { const x = lerp(-200, 1280, E.io(wp)); glow(c, x, 960, 500, PAL.red, .9); c.save(); c.fillStyle = 'rgba(255,255,255,.9)'; c.shadowColor = '#ff1f3d'; c.shadowBlur = 50; c.fillRect(x - 6, 0, 12, H); c.restore(); }
 }
 
+// icons on the search screen that carry the app's own "قريباً" badge (right → left, as read in Arabic)
+const SVC = [[884, 'إعادة تعبئة الرصيد'], [752, 'التسوق والخدمات التجارية'], [620, 'البيع'], [487, 'حجز الفنادق'], [355, 'الإيجار'], [222, 'خدمات التوصيل']];
+const PANEL = { crop: [160, 86, 790, 142], k: 1000 / 790, cx: 540, cy: 930 };
+function soonPanel(c, t) {
+  const ap = E.out(P(t, T.panel, T.panel + .6)), aq = E.in2(P(t, T.panelOut, T.panelOut + .4)); if (ap <= 0 || aq >= 1) return;
+  const [sx, sy, sw, sh] = PANEL.crop, k = PANEL.k, w = sw * k, h = sh * k, x0 = PANEL.cx - w / 2, y0 = PANEL.cy - h / 2;
+  const ix = X => x0 + (X - sx) * k, iy = Y => y0 + (Y - sy) * k;
+  const act = Math.floor((t - T.svc) / T.svcGap), lp = ((t - T.svc) % T.svcGap) / T.svcGap;
+  blurred(c, (1 - ap) * 18 + aq * 20, ap * (1 - aq), c => {
+    c.save(); c.translate(0, (1 - ap) * 60 - aq * 60);
+    c.shadowColor = 'rgba(255,40,70,.45)'; c.shadowBlur = 60; c.fillStyle = '#fff'; rr(c, x0 - 24, y0 - 20, w + 48, h + 40, 40); c.fill(); c.shadowBlur = 0;
+    c.drawImage(IMG.search, sx, sy, sw, sh, x0, y0, w, h);
+    if (t >= T.svc && act < SVC.length) { // spotlight one service at a time
+      const X = ix(SVC[act][0]), Y = iy(141), R = 62 * k;
+      c.save(); c.beginPath(); rr(c, x0 - 24, y0 - 20, w + 48, h + 40, 40); c.moveTo(X + R, Y + 10); c.arc(X, Y + 10, R, 0, Math.PI * 2, true); c.fillStyle = 'rgba(8,8,12,.62)'; c.fill('evenodd'); c.restore();
+      const pop = 1 + .22 * E.out(P(lp, 0, .3)), r = 47 * k; c.save(); c.translate(X, Y); c.scale(pop, pop);
+      c.shadowColor = '#ff2d4d'; c.shadowBlur = 45; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.shadowBlur = 0;
+      c.save(); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip(); c.drawImage(IMG.search, SVC[act][0] - 47, 94, 94, 94, -r, -r, r * 2, r * 2); c.restore();
+      c.strokeStyle = '#ff2d4d'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r + 3, 0, 7); c.stroke(); c.restore();
+    }
+    c.restore();
+  });
+  if (t >= T.svc && act < SVC.length) {
+    const t0 = T.svc + act * T.svcGap;
+    words(c, t, [[SVC[act][1], 'w']], { x: 540, y: 1210, size: 80, t0, tOut: t0 + T.svcGap - .12, dur: .25, maxW: 900 });
+    words(c, t, [['قريباً', 'gpill']], { x: 540, y: 1350, size: 56, t0: t0 + .08, tOut: t0 + T.svcGap - .12, dur: .25 });
+  }
+  words(c, t, [['خدمات', 'w'], ['جديدة', 'w'], ['في', 'w'], ['الطريق', 'red']], { x: 540, y: 560, size: 84, t0: T.panel + .2, tOut: T.panelOut, stagger: .12 });
+}
 /* ---------- brand ---------- */
 function brandPhoneT(t) { const p = E.out(P(t, T.brand, T.appTap)); return { cx: 540, cy: 1000, s: .95 + .03 * p, ry: lerp(14, 0, p) * D2R, rz: 0 }; }
 const APP = { x: SC.w / 2, y: SC.h * .46, s: 200 };
@@ -723,7 +819,7 @@ function draw(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   // camera shake on the big hits
-  let sh = 0; for (const h of [T.hit, T.games, T.lb, T.soonHit, T.brand]) { const p = P(t, h, h + .35); if (p > 0 && p < 1) sh = Math.max(sh, (1 - p) * 10); }
+  let sh = 0; for (const h of [...T.hook, T.hit, T.games, T.lb, T.soonHit, T.brand]) { const p = P(t, h, h + .35); if (p > 0 && p < 1) sh = Math.max(sh, (1 - p) * 10); }
   ctx.save(); if (sh) ctx.translate(Math.sin(t * 91) * sh, Math.cos(t * 77) * sh);
   if (t < T.social[0]) sIntro(ctx, t);
   else if (t < T.live[0]) sSocial(ctx, t);
@@ -750,17 +846,20 @@ window.renderAt = async t => {
 /* events for sound sync (built from the same constants) */
 const EV = [];
 const ev = (name, t) => EV.push({ name, t });
+T.hook.forEach((h, i) => ev('hook' + i, h)); ev('hookL1', T.hookL1); ev('hookL2', T.hookL2 + .16); ev('hookOut', T.hookOut); ev('meet', T.meet);
 ev('line', T.line[0]); ev('iconIn', T.icon[0]); ev('hit', T.hit); ev('wordmark', T.wordmark); ev('tag1', T.tag1); ev('tag2', T.tag2); ev('tagOut', T.tagOut); ev('morph', T.morph[0]); ev('morphEnd', T.morph[1]);
-ev('w1', T.w1); ev('w2', T.w2); ev('w3', T.w3); ev('explore', T.explore); ev('fan', T.fan); ev('com1', T.com1); ev('com2', T.com2 + .14); ev('livePush', T.livePush[0]); ev('liveReveal', T.livePush[1]);
-ev('liveT', T.liveT + .16); ev('tap', T.tap); ev('room', T.room[0]); ev('roomT', T.roomT + .36); ev('pad', T.pad); ev('padTap', T.padTap); ev('padZoom', T.padZoom[0]);
+ev('w1', T.w1); ev('w2', T.w2); ev('w3', T.w3); ev('explore', T.explore); ev('clip', T.clip[0]); ev('clipT', T.clipT + .2); ev('clipOut', T.clip[1]);
+ev('prof1', T.prof1 + .16); ev('prof2', T.prof2 + .1); ev('search', T.search); ev('searchTap', T.search + .25); ev('rows', T.rows); ev('srch2', T.srch2 + .16);
+ev('fan', T.fan); ev('livePush', T.livePush[0]); ev('liveReveal', T.livePush[1]);
+ev('liveT', T.liveT + .16); ev('tap', T.tap); ev('room', T.room[0]); ev('roomT', T.roomT + .36); ev('roomSwipe', T.roomSwipe); ev('pad', T.pad); ev('padTap', T.padTap); ev('padZoom', T.padZoom[0]);
 ev('games', T.games); GAMES.forEach((g, i) => ev('game' + i, g.a));
 ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .35); ev('cardLand', T.jack + 1.25); ev('striker', T.carrom + .45); ev('coinHit', T.carrom + .75);
 ev('chess1', T.chess + .75); ev('chess2', T.chess + 1.55); ev('play1', T.play); ev('play2', T.play + .66); ev('play3', T.play + 1.32);
 for (let i = 0; i < 8; i++) ev('flash' + i, T.flash + i * .125);
 ev('lb', T.lb); ev('top', T.top + .28); ev('compete', T.compete); ev('competeLine', T.compete + .7);
 ev('flip', T.flip[0]); ev('flipMid', (T.flip[0] + T.flip[1]) / 2); ev('chats', T.chats); ev('plane', T.plane); ev('groups', T.groups); ev('comm1', T.comm1 + .16); ev('comm2', T.comm2 + .16);
-ev('theme', T.theme); ev('themeWipe', T.themeWipe[0]); ev('moon', T.moon[0]); ev('soon', T.soon);
-SERV.forEach((s, i) => { ev('card' + i, T.cards + i * T.cardGap); ev('cardArrive' + i, T.cards + i * T.cardGap + .735); });
+ev('theme', T.theme); ev('themeWipe', T.themeWipe[0]); ev('moon', T.moon[0]); ev('soon', T.soon); ev('panel', T.panel);
+SVC.forEach((s, i) => ev('svc' + i, T.svc + i * T.svcGap)); ev('panelOut', T.panelOut);
 ev('more1', T.more1); ev('more2', T.more2 + .18); ev('soonHit', T.soonHit); ev('soonOut', T.soonOut); ev('brand', T.brand); ev('appTap', T.appTap); ev('appOpen', T.appOpen[0]); ev('appLand', T.appOpen[1]);
 ev('wm2', T.wm2); ev('end1', T.end1); ev('cta', T.cta); ev('stores', T.stores); ev('end', T.end);
 window.EVENTS = EV;

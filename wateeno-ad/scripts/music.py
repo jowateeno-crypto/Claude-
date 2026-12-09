@@ -4,7 +4,7 @@
 import sys, numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 
-SR = 48000; L = 83.0; N = int(L * SR)
+SR = 48000; L = 88.0; N = int(L * SR)
 rng = np.random.default_rng(7)
 BEAT = .5
 mixL = np.zeros(N + SR * 4); mixR = np.zeros(N + SR * 4); verb = np.zeros((N + SR * 4, 2)); duck_src = np.zeros(N + SR * 4)
@@ -43,28 +43,28 @@ CH = {'Am': [57, 60, 64], 'F': [53, 57, 60], 'C': [55, 60, 64], 'G': [55, 59, 62
 ROOT = {'Am': 45, 'F': 41, 'C': 48, 'G': 43, 'Dm': 38, 'E': 40, 'Bb': 46, 'Fmaj7': 41}
 # one chord per bar (bar b starts at 2b s)
 PROG = {}
-for b in range(42):
+for b in range(45):
     t = b * 2
-    if t < 62: PROG[b] = ['Am', 'F', 'C', 'G'][b % 4]
-    elif t < 75: PROG[b] = ['Am', 'Bb', 'Am', 'E'][b % 4]
-    else: PROG[b] = ['F', 'G', 'Am', 'Am'][(b - 37) % 4] if b >= 37 else 'Am'
-PROG[37], PROG[38], PROG[39], PROG[40], PROG[41] = 'F', 'G', 'Am', 'Am', 'Am'
+    if t < 70: PROG[b] = ['Am', 'F', 'C', 'G'][b % 4]
+    elif t < 80: PROG[b] = ['Am', 'Bb', 'Am', 'E'][b % 4]
+    else: PROG[b] = 'Am'
+PROG[40], PROG[41], PROG[42], PROG[43], PROG[44] = 'F', 'G', 'Am', 'Am', 'Am'
 
 def energy(t):  # 0..1 arrangement curve
-    pts = [(0, .0), (8, .35), (20, .55), (29, .7), (31, 1), (45.9, 1), (46, 1), (52, .8), (60, .7), (61.6, .2), (62.4, .15), (72.4, .4), (72.5, .5), (75, .6), (78, .75), (83, .6)]
+    pts = [(0, .3), (4.5, .2), (11.75, .35), (29, .55), (38, .7), (40, 1), (54.9, 1), (55, 1), (61, .8), (67, .7), (68.35, .2), (69.15, .15), (77.4, .4), (77.5, .5), (80, .6), (83, .75), (88, .6)]
     return np.interp(t, [p[0] for p in pts], [p[1] for p in pts])
 
 # ---------- pads (whole piece) ----------
-for b in range(42):
+for b in range(45):
     t0 = b * 2; ch = PROG[b]; e = energy(t0)
-    if t0 >= 83: break
-    cut = 900 + 2600 * e if not (60 <= t0 < 62.4) else 700
+    if t0 >= 88: break
+    cut = 900 + 2600 * e if not (67 <= t0 < 69.15) else 700
     for m in CH[ch] + [CH[ch][0] + 12]:
         v = sum(saw(nf(m), 2.25, d) for d in (-.006, 0, .007)) / 3
         v = lp(v, cut) * adsr(len(v), .25, .4, .8, .35)
         add(v, t0, .055, pan=(m % 5 - 2) * .25, send=.6, duck=True)
 # ---------- drone + sub (intro, coming soon) ----------
-for (a, b_, m, g) in [(0, 8.5, 33, .22), (62.4, 75.2, 33, .22), (75, 83, 33, .12)]:
+for (a, b_, m, g) in [(0, 11.5, 33, .22), (69.15, 80.2, 33, .22), (80, 88, 33, .12)]:
     d = b_ - a; v = (sine(nf(m), d) + .4 * sine(nf(m + 12), d) + .15 * lp(saw(nf(m), d), 400))
     env = np.minimum(1, np.minimum(np.arange(len(v)) / (SR * 1.5), (len(v) - np.arange(len(v))) / (SR * 1.2)))
     add(v * env, a, g, send=.2)
@@ -80,44 +80,44 @@ def hat(open_=False):
     n = int((.25 if open_ else .06) * SR); tt = np.arange(n) / SR
     return hp(rng.standard_normal(n), 7000) * np.exp(-tt * (12 if open_ else 70)) * .5
 K, C, HC, HO = kick(), clap(), hat(), hat(True)
-def drums_on(t): return (9.0 <= t < 61.6) or (75.0 <= t < 82.5)
+def drums_on(t): return (12.0 <= t < 68.35) or (80.0 <= t < 87.5)
 for i in range(int(L / .125)):
     t = i * .125; beat = t / BEAT; e = energy(t)
     if not drums_on(t): continue
     on_beat = abs(beat - round(beat)) < 1e-6; bi = int(round(beat))
     if on_beat:
-        if not (29.0 <= t < 31.0) and not (45.0 <= t < 46.0) or (t in (29.0, 29.5, 30.0, 45.0)):
+        if not (38.0 <= t < 40.0) and not (54.0 <= t < 55.0) or (t in (38.0, 38.5, 39.0, 54.0)):
             add(K, t, .9 * (.6 + .4 * e)); duck_src[int(t * SR):int(t * SR) + int(.3 * SR)] = np.maximum(duck_src[int(t * SR):int(t * SR) + int(.3 * SR)], np.exp(-np.arange(int(.3 * SR)) / (SR * .09)))
-        if bi % 2 == 1 and t >= 20 and not (60.0 <= t < 62.4): add(C, t, .35 * e, send=.25)
-    if t >= 12 or t >= 75:
+        if bi % 2 == 1 and t >= 29 and not (67.0 <= t < 69.15): add(C, t, .35 * e, send=.25)
+    if t >= 15:
         off = abs((t % .5) - .25) < 1e-6
-        if 31 <= t < 52: add(HO if off else HC, t, .15 if off else .09, pan=.3, send=.05)
+        if 40 <= t < 61: add(HO if off else HC, t, .15 if off else .09, pan=.3, send=.05)
         elif off: add(HO, t, .12 * e + .03, pan=.3, send=.1)
 # snare rolls into the drops (29→31, 45→46, 70.5→72.5)
-for a, b_ in [(29.5, 31.0), (45.0, 46.0), (70.5, 72.5)]:
+for a, b_ in [(38.5, 40.0), (54.0, 55.0), (75.5, 77.5)]:
     t = a
     while t < b_:
         p = (t - a) / (b_ - a); add(C, t, .12 + .3 * p, send=.2); t += .25 if p < .4 else (.125 if p < .75 else .0625)
 # ---------- bass ----------
 for i in range(int(L / .25)):
     t = i * .25
-    if not ((8.0 <= t < 61.6) or (75.0 <= t < 82.5)): continue
+    if not ((11.75 <= t < 68.35) or (80.0 <= t < 87.5)): continue
     b = int(t // 2); r = ROOT[PROG[b]] - 12; e = energy(t)
-    if t < 20 and (i % 2): continue
-    m = r + (12 if (t >= 31 and t < 52 and i % 4 == 2) else 0)
+    if t < 29 and (i % 2): continue
+    m = r + (12 if (t >= 40 and t < 61 and i % 4 == 2) else 0)
     v = lp(saw(nf(m), .24) + .6 * sine(nf(m), .24), 300 + 900 * e) * adsr(int(.24 * SR), .004, .08, .7, .05)
     add(v, t, .32, duck=True)
 # ---------- pluck arp ----------
 for i in range(int(L / .125)):
     t = i * .125
-    if not ((8.75 <= t < 60.0) or (76.0 <= t < 82.0) or (64 <= t < 72 and i % 4 == 0)): continue
-    if t < 31 and i % 2: continue
+    if not ((11.75 <= t < 67.0) or (81.0 <= t < 87.0) or (71 <= t < 77 and i % 4 == 0)): continue
+    if t < 40 and i % 2: continue
     b = int(t // 2); ch = CH[PROG[b]]; pat = [0, 1, 2, 3, 2, 1, 3, 1]; k = pat[i % 8]
-    m = (ch + [ch[0] + 12])[k] + 12 + (12 if (46 <= t < 52 and i % 8 >= 4) else 0)
+    m = (ch + [ch[0] + 12])[k] + 12 + (12 if (55 <= t < 61 and i % 8 >= 4) else 0)
     v = lp(saw(nf(m), .3), 2500 + 3000 * energy(t)) * np.exp(-np.arange(int(.3 * SR)) / (SR * .07))
     add(v, t, .07, pan=.35 if i % 2 else -.35, send=.35)
 # ---------- gold bells on the leaderboard ----------
-for i, t in enumerate(np.arange(46.0, 52.0, .5)):
+for i, t in enumerate(np.arange(55.0, 61.0, .5)):
     ch = CH[PROG[int(t // 2)]]; m = ch[i % 3] + 24
     n = int(1.2 * SR); tt = np.arange(n) / SR; v = (np.sin(2 * np.pi * nf(m) * tt) + .4 * np.sin(2 * np.pi * nf(m) * 2.76 * tt)) * np.exp(-tt * 3)
     add(v, t, .05, pan=(i % 3 - 1) * .5, send=.6)
@@ -126,18 +126,18 @@ def riser(d):
     n = int(d * SR); tt = np.arange(n) / SR; p = tt / d; x = rng.standard_normal(n)
     f = 200 + 1800 * p ** 2; tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * .25
     return ((1 - p) * lp(x, 900) + p * hp(x, 2500) + tone) * p ** 2.2 * 1.3
-for end, d in [(4.0, 3.2), (31.0, 2.0), (46.0, 1.0), (72.5, 2.5), (75.0, 1.0)]:
+for end, d in [(0.5, .5), (7.0, 2.2), (40.0, 2.0), (55.0, 1.0), (77.5, 2.5), (80.0, 1.0)]:
     add(riser(d), end - d, .22, send=.4)
 def boomhit():
     n = int(3.0 * SR); tt = np.arange(n) / SR; f = 38 + 60 * np.exp(-tt * 10)
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 1.4) + lp(rng.standard_normal(n), 1500) * np.exp(-tt * 6) * .25
 BH = boomhit()
-for t, g in [(4.0, .55), (31.0, .45), (46.0, .4), (72.5, .6), (78.0, .4)]:
+for t, g in [(0.5, .3), (1.0, .3), (1.5, .32), (2.0, .36), (2.5, .25), (7.0, .55), (40.0, .45), (55.0, .4), (77.5, .6), (83.0, .4)]:
     add(BH, t, g, send=.3)
 # ending: a held Am(add9) chord that rings out
 for m in [45, 57, 60, 64, 71]:
     v = sum(saw(nf(m), 5.0, d) for d in (-.005, .005)) / 2
-    v = lp(v, 1800) * adsr(len(v), .05, 1.0, .5, 2.5); add(v, 78.0, .07, send=.7)
+    v = lp(v, 1800) * adsr(len(v), .05, 1.0, .5, 2.5); add(v, 83.0, .07, send=.7)
 
 # ---------- sidechain, reverb, master ----------
 duck = 1 - .55 * lp(duck_src, 40)

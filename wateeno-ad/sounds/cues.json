@@ -1,5 +1,81 @@
 [
 {
+"event": "hook0",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"pitch": 1.0
+},
+{
+"event": "hook0",
+"file": "sub-boom-05",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "hook1",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"pitch": 1.04
+},
+{
+"event": "hook1",
+"file": "sub-boom-05",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "hook2",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"pitch": 1.08
+},
+{
+"event": "hook2",
+"file": "sub-boom-05",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "hook3",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"pitch": 1.14
+},
+{
+"event": "hook3",
+"file": "sub-boom-05",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "hookL1",
+"file": "whoosh-02",
+"db": -18,
+"align": "peak"
+},
+{
+"event": "hookL2",
+"file": "impact-02",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "hookOut",
+"file": "whoosh-01",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "meet",
+"file": "sparkle-02",
+"db": -20,
+"align": "peak"
+},
+{
 "event": "hit",
 "file": "riser-06",
 "db": -10,
@@ -22,7 +98,7 @@
 "file": "sparkle-01",
 "db": -26,
 "align": "start",
-"dur": 2.4
+"dur": 1.8
 },
 {
 "event": "iconIn",
@@ -112,21 +188,98 @@
 "align": "peak"
 },
 {
-"event": "fan",
-"file": "whoosh-05",
-"db": -17,
+"event": "clip",
+"file": "whoosh-03",
+"db": -14,
 "align": "peak"
 },
 {
-"event": "com1",
+"event": "clipT",
+"file": "impact-02",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "clipOut",
+"file": "whoosh-06",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "prof1",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"pitch": 0.95
+},
+{
+"event": "prof2",
 "file": "pop-01",
+"db": -19,
+"align": "peak"
+},
+{
+"event": "search",
+"file": "slide-05",
 "db": -20,
 "align": "peak"
 },
 {
-"event": "com2",
+"event": "searchTap",
+"file": "ui-click-02",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "rows",
+"file": "pop-02",
+"db": -22,
+"align": "peak",
+"offset": 0.0,
+"pitch": 1.0
+},
+{
+"event": "rows",
+"file": "pop-02",
+"db": -22,
+"align": "peak",
+"offset": 0.16,
+"pitch": 1.05
+},
+{
+"event": "rows",
+"file": "pop-02",
+"db": -22,
+"align": "peak",
+"offset": 0.32,
+"pitch": 1.1
+},
+{
+"event": "rows",
+"file": "pop-02",
+"db": -22,
+"align": "peak",
+"offset": 0.48,
+"pitch": 1.15
+},
+{
+"event": "rows",
+"file": "pop-02",
+"db": -22,
+"align": "peak",
+"offset": 0.64,
+"pitch": 1.2
+},
+{
+"event": "srch2",
 "file": "impact-02",
-"db": -15,
+"db": -16,
+"align": "peak"
+},
+{
+"event": "fan",
+"file": "whoosh-05",
+"db": -18,
 "align": "peak"
 },
 {
@@ -170,6 +323,12 @@
 "event": "roomT",
 "file": "impact-02",
 "db": -15,
+"align": "peak"
+},
+{
+"event": "roomSwipe",
+"file": "whoosh-03",
+"db": -18,
 "align": "peak"
 },
 {
@@ -498,81 +657,93 @@
 "fade_out": 0.3
 },
 {
-"event": "cardArrive0",
+"event": "panel",
 "file": "whoosh-01",
-"db": -21,
+"db": -18,
+"align": "peak"
+},
+{
+"event": "svc0",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.0
 },
 {
-"event": "cardArrive0",
-"file": "notification-06",
-"db": -25,
+"event": "svc0",
+"file": "pop-04",
+"db": -22,
 "align": "peak"
 },
 {
-"event": "cardArrive1",
-"file": "whoosh-01",
-"db": -21,
+"event": "svc1",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.04
 },
 {
-"event": "cardArrive1",
-"file": "notification-06",
-"db": -25,
+"event": "svc1",
+"file": "pop-04",
+"db": -22,
 "align": "peak"
 },
 {
-"event": "cardArrive2",
-"file": "whoosh-01",
-"db": -21,
+"event": "svc2",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.08
 },
 {
-"event": "cardArrive2",
-"file": "notification-06",
-"db": -25,
+"event": "svc2",
+"file": "pop-04",
+"db": -22,
 "align": "peak"
 },
 {
-"event": "cardArrive3",
-"file": "whoosh-01",
-"db": -21,
+"event": "svc3",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.12
 },
 {
-"event": "cardArrive3",
-"file": "notification-06",
-"db": -25,
+"event": "svc3",
+"file": "pop-04",
+"db": -22,
 "align": "peak"
 },
 {
-"event": "cardArrive4",
-"file": "whoosh-01",
-"db": -21,
+"event": "svc4",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.16
 },
 {
-"event": "cardArrive4",
-"file": "notification-06",
-"db": -25,
+"event": "svc4",
+"file": "pop-04",
+"db": -22,
 "align": "peak"
 },
 {
-"event": "cardArrive5",
-"file": "whoosh-01",
-"db": -21,
+"event": "svc5",
+"file": "notification-06",
+"db": -20,
 "align": "peak",
 "pitch": 1.2
 },
 {
-"event": "cardArrive5",
-"file": "notification-06",
-"db": -25,
+"event": "svc5",
+"file": "pop-04",
+"db": -22,
+"align": "peak"
+},
+{
+"event": "panelOut",
+"file": "whoosh-02",
+"db": -20,
 "align": "peak"
 },
 {
