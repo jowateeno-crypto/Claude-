@@ -1,0 +1,5 @@
+wateeno-ad/frames/
+wateeno-ad/out/frames/
+wateeno-ad/out/stills/
+wateeno-ad/out/*.wav
+wateeno-ad/out/*.log

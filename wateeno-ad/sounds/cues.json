@@ -1,0 +1,662 @@
+[
+{
+"event": "hit",
+"file": "riser-06",
+"db": -10,
+"align": "peak"
+},
+{
+"event": "hit",
+"file": "sub-boom-04",
+"db": -5,
+"align": "peak"
+},
+{
+"event": "hit",
+"file": "impact-02",
+"db": -7,
+"align": "peak"
+},
+{
+"event": "line",
+"file": "sparkle-01",
+"db": -26,
+"align": "start",
+"dur": 2.4
+},
+{
+"event": "iconIn",
+"file": "sparkle-03",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "wordmark",
+"file": "whoosh-02",
+"db": -22,
+"align": "peak"
+},
+{
+"event": "wordmark",
+"file": "sparkle-05",
+"db": -22,
+"align": "peak"
+},
+{
+"event": "tag1",
+"file": "pop-02",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "tag2",
+"file": "impact-04",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "morphEnd",
+"file": "whoosh-01",
+"db": -13,
+"align": "peak"
+},
+{
+"event": "morph",
+"file": "whoosh-05",
+"db": -24,
+"align": "start"
+},
+{
+"event": "w1",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"pitch": 1.0
+},
+{
+"event": "w1",
+"file": "sub-boom-05",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "w2",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"pitch": 1.06
+},
+{
+"event": "w2",
+"file": "sub-boom-05",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "w3",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"pitch": 1.12
+},
+{
+"event": "w3",
+"file": "sub-boom-05",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "explore",
+"file": "slide-04",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "fan",
+"file": "whoosh-05",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "com1",
+"file": "pop-01",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "com2",
+"file": "impact-02",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "liveReveal",
+"file": "riser-02",
+"db": -15,
+"align": "end"
+},
+{
+"event": "liveReveal",
+"file": "whoosh-01",
+"db": -11,
+"align": "peak"
+},
+{
+"event": "liveReveal",
+"file": "sub-boom-05",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "liveT",
+"file": "impact-04",
+"db": -16,
+"align": "peak",
+"pitch": 0.94
+},
+{
+"event": "tap",
+"file": "ui-click-02",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "room",
+"file": "slide-05",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "roomT",
+"file": "impact-02",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "pad",
+"file": "notification-06",
+"db": -19,
+"align": "peak"
+},
+{
+"event": "padTap",
+"file": "ui-click-06",
+"db": -11,
+"align": "peak"
+},
+{
+"event": "games",
+"file": "whoosh-06",
+"db": -12,
+"align": "peak",
+"offset": -0.05
+},
+{
+"event": "games",
+"file": "impact-02",
+"db": -5,
+"align": "peak"
+},
+{
+"event": "games",
+"file": "sub-boom-04",
+"db": -7,
+"align": "peak"
+},
+{
+"event": "game1",
+"file": "whoosh-03",
+"db": -16,
+"align": "peak"
+},
+{
+"event": "game2",
+"file": "impact-04",
+"db": -13,
+"align": "peak",
+"pitch": 0.9
+},
+{
+"event": "game3",
+"file": "whoosh-02",
+"db": -16,
+"align": "peak"
+},
+{
+"event": "game4",
+"file": "whoosh-05",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "game5",
+"file": "glitch-02",
+"db": -17,
+"align": "peak",
+"dur": 0.5
+},
+{
+"event": "game6",
+"file": "whoosh-06",
+"db": -15,
+"align": "peak",
+"pitch": 0.85
+},
+{
+"event": "dieRoll",
+"file": "ui-click-03",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "dieRoll",
+"file": "ui-click-03",
+"db": -17,
+"align": "peak",
+"offset": 0.25,
+"pitch": 1.15
+},
+{
+"event": "dieRoll",
+"file": "ui-click-03",
+"db": -18,
+"align": "peak",
+"offset": 0.5,
+"pitch": 0.9
+},
+{
+"event": "dieLand",
+"file": "tick-05",
+"db": -11,
+"align": "peak"
+},
+{
+"event": "cardLift",
+"file": "paper-03",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "cardLand",
+"file": "paper-04",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "striker",
+"file": "ui-click-05",
+"db": -10,
+"align": "peak"
+},
+{
+"event": "coinHit",
+"file": "pop-04",
+"db": -11,
+"align": "peak"
+},
+{
+"event": "chess1",
+"file": "ui-click-01",
+"db": -10,
+"align": "peak"
+},
+{
+"event": "chess2",
+"file": "ui-click-01",
+"db": -11,
+"align": "peak",
+"pitch": 0.9
+},
+{
+"event": "play1",
+"file": "impact-04",
+"db": -16,
+"align": "peak",
+"pitch": 1.0
+},
+{
+"event": "play2",
+"file": "impact-04",
+"db": -16,
+"align": "peak",
+"pitch": 1.05
+},
+{
+"event": "play3",
+"file": "impact-04",
+"db": -16,
+"align": "peak",
+"pitch": 1.12
+},
+{
+"event": "flash0",
+"file": "shutter-01",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.0
+},
+{
+"event": "flash1",
+"file": "shutter-02",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.03
+},
+{
+"event": "flash2",
+"file": "shutter-03",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.06
+},
+{
+"event": "flash3",
+"file": "shutter-04",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.09
+},
+{
+"event": "flash4",
+"file": "shutter-05",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.12
+},
+{
+"event": "flash5",
+"file": "shutter-06",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.15
+},
+{
+"event": "flash6",
+"file": "shutter-02",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.18
+},
+{
+"event": "flash7",
+"file": "shutter-01",
+"db": -17,
+"align": "start",
+"dur": 0.2,
+"pitch": 1.21
+},
+{
+"event": "lb",
+"file": "impact-02",
+"db": -6,
+"align": "peak"
+},
+{
+"event": "lb",
+"file": "sub-boom-05",
+"db": -10,
+"align": "peak"
+},
+{
+"event": "lb",
+"file": "pop-03",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "top",
+"file": "sparkle-02",
+"db": -16,
+"align": "peak"
+},
+{
+"event": "compete",
+"file": "impact-04",
+"db": -16,
+"align": "peak"
+},
+{
+"event": "competeLine",
+"file": "sparkle-04",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "flipMid",
+"file": "whoosh-06",
+"db": -14,
+"align": "peak"
+},
+{
+"event": "chats",
+"file": "notification-04",
+"db": -19,
+"align": "peak"
+},
+{
+"event": "plane",
+"file": "slide-04",
+"db": -18,
+"align": "peak"
+},
+{
+"event": "groups",
+"file": "notification-01",
+"db": -21,
+"align": "peak"
+},
+{
+"event": "comm1",
+"file": "pop-02",
+"db": -18,
+"align": "peak"
+},
+{
+"event": "comm2",
+"file": "impact-02",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "theme",
+"file": "slide-05",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "themeWipe",
+"file": "whoosh-02",
+"db": -18,
+"align": "peak"
+},
+{
+"event": "soon",
+"file": "riser-03",
+"db": -15,
+"align": "end"
+},
+{
+"event": "soon",
+"file": "sub-boom-01",
+"db": -13,
+"align": "start"
+},
+{
+"type": "bed",
+"file": "tick-03",
+"event": "soon",
+"to_event": "soonHit",
+"db": -24,
+"fade_in": 1.0,
+"fade_out": 0.3
+},
+{
+"event": "cardArrive0",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.0
+},
+{
+"event": "cardArrive0",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "cardArrive1",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.04
+},
+{
+"event": "cardArrive1",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "cardArrive2",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.08
+},
+{
+"event": "cardArrive2",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "cardArrive3",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.12
+},
+{
+"event": "cardArrive3",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "cardArrive4",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.16
+},
+{
+"event": "cardArrive4",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "cardArrive5",
+"file": "whoosh-01",
+"db": -21,
+"align": "peak",
+"pitch": 1.2
+},
+{
+"event": "cardArrive5",
+"file": "notification-06",
+"db": -25,
+"align": "peak"
+},
+{
+"event": "more1",
+"file": "impact-02",
+"db": -17,
+"align": "peak"
+},
+{
+"event": "more2",
+"file": "impact-06",
+"db": -19,
+"align": "peak"
+},
+{
+"event": "soonHit",
+"file": "riser-01",
+"db": -12,
+"align": "end"
+},
+{
+"event": "soonHit",
+"file": "impact-02",
+"db": -4,
+"align": "peak"
+},
+{
+"event": "soonHit",
+"file": "sub-boom-04",
+"db": -5,
+"align": "peak"
+},
+{
+"event": "brand",
+"file": "whoosh-01",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "appTap",
+"file": "ui-click-02",
+"db": -10,
+"align": "peak"
+},
+{
+"event": "appOpen",
+"file": "whoosh-05",
+"db": -16,
+"align": "peak"
+},
+{
+"event": "appLand",
+"file": "impact-02",
+"db": -8,
+"align": "peak"
+},
+{
+"event": "appLand",
+"file": "sparkle-05",
+"db": -15,
+"align": "peak"
+},
+{
+"event": "wm2",
+"file": "whoosh-03",
+"db": -20,
+"align": "peak"
+},
+{
+"event": "end1",
+"file": "pop-01",
+"db": -22,
+"align": "peak"
+},
+{
+"event": "cta",
+"file": "impact-04",
+"db": -12,
+"align": "peak"
+},
+{
+"event": "cta",
+"file": "sparkle-02",
+"db": -15,
+"align": "peak"
+}
+]
