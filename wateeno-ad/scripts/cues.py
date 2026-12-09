@@ -24,7 +24,7 @@ c('game1', 'whoosh-03', -16); c('game2', 'impact-04', -13, pitch=.9); c('game3',
 c('game5', 'glitch-02', -17, dur=.5); c('game6', 'whoosh-06', -15, pitch=.85)
 c('dieRoll', 'ui-click-03', -15); c('dieRoll', 'ui-click-03', -17, offset=.25, pitch=1.15); c('dieRoll', 'ui-click-03', -18, offset=.5, pitch=.9); c('dieLand', 'tick-05', -11)
 c('cardLift', 'paper-03', -12); c('cardLand', 'paper-04', -14)
-c('striker', 'ui-click-05', -10); c('coinHit', 'pop-04', -11); c('chess1', 'ui-click-01', -10); c('chess2', 'ui-click-01', -11, pitch=.9)
+c('striker', 'ui-click-05', -10); c('coinHit', 'pop-04', -11); c('chess1', 'ui-click-01', -10); c('chess2', 'ui-click-01', -11, pitch=.9); c('chess3', 'ui-click-01', -10, pitch=1.05); c('chess4', 'ui-click-01', -9, pitch=.85); c('chess4', 'pop-04', -14)
 shut = ['shutter-01', 'shutter-02', 'shutter-03', 'shutter-04', 'shutter-05', 'shutter-06', 'shutter-02', 'shutter-01']
 for i in range(8): c(f'flash{i}', shut[i], -17, 'start', dur=.2, pitch=1 + i * .03)
 # leaderboard

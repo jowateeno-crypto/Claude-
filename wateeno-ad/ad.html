@@ -66,6 +66,8 @@ const IMG = {}, FILES = {
   jack: 'assets/game-jackaroo.jpg', ludo: 'assets/game-ludo.jpg', chess: 'assets/game-chess.jpg', mafia: 'assets/game-mafia.jpg',
   light: 'assets/ui-theme-light.jpg', dark: 'assets/ui-theme-dark.jpg',
   plat2: 'assets/ui-platforms-light.jpg', search: 'assets/ui-search.jpg', profile: 'assets/ui-profile.jpg', room2: 'assets/live-room-speakers.jpg',
+  cClean: 'assets/plates/carrom-clean.jpg', cStriker: 'assets/plates/carrom-striker.png', cCoin: 'assets/plates/carrom-coin.png',
+  chClean: 'assets/plates/chess-clean.jpg', ch_wp_e2: 'assets/plates/chess-wp_e2.png', ch_bp_e7: 'assets/plates/chess-bp_e7.png', ch_wp_d2: 'assets/plates/chess-wp_d2.png',
 };
 const MAXF = { v1: 2189, v2: 135, v3: 386, v4: 193 };
 const FC = new Map(), MISSING = new Set(), LAST = {};
@@ -188,18 +190,38 @@ function underline(c, t, x, y, w, t0, tOut, col = '#ff1f3d') {
 }
 
 /* ---------- phone ---------- */
-const PH = { w: 640, h: 1310, bez: 15, r: 88 }, SC = { w: PH.w - 30, h: PH.h - 30, r: 74 };
-const phoneCv = mk(PH.w, PH.h);
+const PH = { w: 640, h: 1310, bez: 15, r: 88 }, SC = { w: PH.w - 30, h: PH.h - 30, r: 74 }, SB = 58, PHR = 2;
+// the app's screen sits under a clean status bar (time / signal / battery), like a real phone
+const SCN = { x: PH.bez, y: PH.bez + SB, w: SC.w, h: SC.h - SB };
+const phoneCv = mk(PH.w * PHR, PH.h * PHR); phoneCv.R = PHR;
+function statusBar(c, dark) {
+  const col = dark ? '#fff' : '#111'; c.save(); c.fillStyle = col; c.strokeStyle = col; c.translate(PH.bez, PH.bez);
+  c.font = '600 25px Alex'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.direction = 'ltr'; c.fillText('9:41', 92, 38);
+  const x = SC.w - 150; // signal bars
+  for (let i = 0; i < 4; i++) { const hh = 7 + i * 4; rr(c, x + i * 8, 46 - hh, 5, hh, 1.5); c.fill(); }
+  c.lineWidth = 3.4; c.lineCap = 'round'; // wi-fi
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x + 58, 48, 6 + i * 6.5, -Math.PI * .75, -Math.PI * .25); c.stroke(); }
+  c.lineWidth = 2; c.globalAlpha = .45; rr(c, x + 82, 29, 44, 20, 6); c.stroke(); c.globalAlpha = 1; rr(c, x + 127.5, 35, 3, 8, 1.5); c.fill(); // battery
+  rr(c, x + 85, 32, 34, 14, 3.5); c.fill(); c.restore();
+}
 function phone(content, opts = {}) {
-  const c = phoneCv.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, PH.w, PH.h); c.globalAlpha = 1; c.filter = 'none';
+  const c = phoneCv.ctx; c.setTransform(PHR, 0, 0, PHR, 0, 0); c.clearRect(0, 0, PH.w, PH.h); c.globalAlpha = 1; c.filter = 'none';
   const g = c.createLinearGradient(0, 0, PH.w, PH.h);
   g.addColorStop(0, '#5b5d64'); g.addColorStop(.18, '#1a1b1f'); g.addColorStop(.5, '#3c3e45'); g.addColorStop(.82, '#121316'); g.addColorStop(1, '#6a6c73');
   c.fillStyle = g; rr(c, 0, 0, PH.w, PH.h, PH.r); c.fill();
   c.fillStyle = '#030304'; rr(c, 5, 5, PH.w - 10, PH.h - 10, PH.r - 5); c.fill();
-  c.save(); rr(c, PH.bez, PH.bez, SC.w, SC.h, SC.r); c.clip(); c.translate(PH.bez, PH.bez);
-  c.fillStyle = '#000'; c.fillRect(0, 0, SC.w, SC.h); content(c, SC.w, SC.h); c.restore();
+  c.save(); rr(c, PH.bez, PH.bez, SC.w, SC.h, SC.r); c.clip();
+  c.fillStyle = '#000'; c.fillRect(PH.bez, PH.bez, SC.w, SC.h);
+  c.save(); c.translate(SCN.x, SCN.y); c.beginPath(); c.rect(0, 0, SCN.w, SCN.h); c.clip(); content(c, SCN.w, SCN.h); c.restore();
+  // status bar: continue the app's own top colour up to the glass edge
+  const row = c.getImageData(SCN.x * PHR, (SCN.y + 1) * PHR, SCN.w * PHR, 1).data; let r = 0, gg = 0, bb = 0, n = row.length / 4;
+  for (let i = 0; i < row.length; i += 4) { r += row[i]; gg += row[i + 1]; bb += row[i + 2]; } r /= n; gg /= n; bb /= n;
+  c.fillStyle = `rgb(${r | 0},${gg | 0},${bb | 0})`; c.fillRect(SCN.x, PH.bez, SCN.w, SB + .5);
+  statusBar(c, opts.dark ?? (r * .3 + gg * .59 + bb * .11) < 140);
+  c.restore();
   // dynamic island
-  c.fillStyle = '#000'; rr(c, PH.w / 2 - 70, PH.bez + 18, 140, 38, 19); c.fill();
+  c.fillStyle = '#000'; rr(c, PH.w / 2 - 70, PH.bez + 16, 140, 38, 19); c.fill();
+  c.fillStyle = 'rgba(40,50,80,.6)'; c.beginPath(); c.arc(PH.w / 2 + 44, PH.bez + 35, 7, 0, 7); c.fill();
   // glass sheen that slides with rotation
   const sp = opts.sheen ?? .3; const sg = c.createLinearGradient(PH.w * (sp - .5), 0, PH.w * (sp + .2), PH.h * .6);
   sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.07)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -207,16 +229,30 @@ function phone(content, opts = {}) {
   c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; rr(c, 1.5, 1.5, PH.w - 3, PH.h - 3, PH.r - 1); c.stroke();
   return phoneCv;
 }
+// phone body (the metal band + side buttons) as depth slices behind the glass
+const EDGE = [0, 1, 2].map(k => {
+  const e = mk(PH.w + 16, PH.h); e.ctx.translate(8, 0); const tone = ['#17181c', '#2c2e34', '#6c6f78'][k];
+  const g = e.ctx.createLinearGradient(0, 0, 0, PH.h); g.addColorStop(0, tone); g.addColorStop(.5, k === 2 ? '#3a3c43' : tone); g.addColorStop(1, tone);
+  e.ctx.fillStyle = g; rr(e.ctx, 0, 0, PH.w, PH.h, PH.r); e.ctx.fill();
+  e.ctx.fillStyle = k === 2 ? '#5a5d66' : '#202227'; // buttons: action + volume (left), power (right)
+  rr(e.ctx, -6, 250, 10, 60, 4); e.ctx.fill(); rr(e.ctx, -6, 350, 10, 110, 4); e.ctx.fill(); rr(e.ctx, -6, 480, 10, 110, 4); e.ctx.fill(); rr(e.ctx, PH.w - 4, 390, 10, 170, 4); e.ctx.fill();
+  return e;
+});
+const DEPTH = 44;
+function phone3d(c, src, cx, cy, s, ry, rz = 0) {
+  if (Math.abs(Math.sin(ry)) > .02) for (let i = 8; i >= 1; i--) persp(c, EDGE[i > 6 ? 0 : i > 1 ? 1 : 2], cx, cy, s, ry, rz, 40, DEPTH * i / 8);
+  persp(c, src, cx, cy, s, ry, rz);
+}
 // perspective draw (rotation about the vertical axis) via vertical strips
 const PD = 2400;
-function persp(c, src, cx, cy, s, ry, rz = 0, N = 96) {
-  const w = src.width, h = src.height, cs = Math.cos(ry), sn = Math.sin(ry);
+function persp(c, src, cx, cy, s, ry, rz = 0, N = 96, zo = 0) {
+  const R = src.R || 1, w = src.width / R, h = src.height / R, cs = Math.cos(ry), sn = Math.sin(ry);
   c.save(); c.translate(cx, cy); c.rotate(rz);
-  const pr = u => { const x = (u - w / 2) * s, z = x * sn, f = PD / (PD + z); return [x * cs * f, f]; };
+  const pr = u => { const x = (u - w / 2) * s, z = x * sn + zo * s * cs, f = PD / (PD + z); return [(x * cs - zo * s * sn) * f, f]; };
   for (let i = 0; i < N; i++) {
     const u0 = w * i / N, u1 = w * (i + 1) / N, [X0, f0] = pr(u0), [X1, f1] = pr(u1), hh = h * s * (f0 + f1) / 2;
     const dw = X1 - X0; if (Math.abs(dw) < .01) continue;
-    c.drawImage(src, u0, 0, u1 - u0, h, X0, -hh / 2, dw + Math.sign(dw) * .6, hh);
+    c.drawImage(src, u0 * R, 0, (u1 - u0) * R, h * R, X0, -hh / 2, dw + Math.sign(dw) * .6, hh);
   }
   c.restore();
 }
@@ -344,7 +380,7 @@ function searchScreen(c, t, w, h) {
   ripple(c, bx, by, t, T.search + .25, '90,170,255');
 }
 const RING = { u: 258, v: 225 }; // LIVE ring centre in ui-home-dark
-function ringScreen(t) { const ph = phoneT(t), [u, v] = mp(fitMap(CROP.home, SC.w, SC.h), RING.u, RING.v); return perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v); }
+function ringScreen(t) { const ph = phoneT(t), [u, v] = mp(fitMap(CROP.home, SCN.w, SCN.h), RING.u, RING.v); return perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v); }
 
 function sSocial(c, t) {
   const L = layer(0), k = L.ctx;
@@ -355,12 +391,12 @@ function sSocial(c, t) {
     const side = [[-1, IMG.search, CROP.search], [1, IMG.profile, CROP.profile]];
     for (const [d, img, crop] of side) {
       const pc = phone((c2, w, h) => fit(c2, img, crop, w, h));
-      const S = layer(4); persp(S.ctx, pc, 540 + d * lerp(0, 380, fanP), ph.cy + 40, ph.s * .8, (d * -24 * D2R) + ph.ry * .5, d * 4 * D2R * fanP);
+      const S = layer(4); phone3d(S.ctx, pc, 540 + d * lerp(0, 380, fanP), ph.cy + 40, ph.s * .8, (d * -24 * D2R) + ph.ry * .5, d * 4 * D2R * fanP);
       k.save(); k.globalAlpha = fanP; k.filter = 'blur(3px) brightness(.62)'; k.drawImage(S, 0, 0); k.restore();
     }
   }
   phoneShadow(k, ph.cx, ph.cy, ph.s);
-  persp(k, phone(socialContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
+  phone3d(k, phone(socialContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
   // headline words: one big word per beat
   const big = [['تصفّح', T.w1, T.w2], ['تفاعل', T.w2, T.w3], ['اكتشف', T.w3, T.wOut]];
   big.forEach(([s, a, b], i) => words(k, t, [[s, i === 2 ? 'red' : 'w']], { x: 540, y: 330, size: 150, t0: a, tOut: b - .05, dur: .4 }));
@@ -428,7 +464,7 @@ function sLive(c, t) {
     heart(k, x, y, 18 + rnd(i + 5) * 22, a, i % 3 ? '#ff2d55' : '#ffd166');
   }
   phoneShadow(k, ph.cx, ph.cy, ph.s, PAL.red, .55);
-  persp(k, phone(liveContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
+  phone3d(k, phone(liveContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
   // LIVE badge
   const bp = E.out(P(t, T.live[0] + .4, T.live[0] + .9)), bq = P(t, T.liveOut, T.liveOut + .3);
   if (bp > 0 && bq < 1) { k.save(); k.globalAlpha = bp * (1 - bq); k.translate(540, 460); k.scale(.8 + .2 * bp, .8 + .2 * bp);
@@ -443,8 +479,8 @@ function sLive(c, t) {
   const zs = E.inE(P(t, ...T.livePush)), [rx0, ry0] = ringScreen(t), RC = [lerp(rx0, 540, zs), lerp(ry0, 960, zs)];
   if (rv < 1) { const r = 60 + E.in2(rv) * 1500; c.beginPath(); c.arc(RC[0], RC[1], r, 0, 7); c.clip(); }
   if (zp > 0) {
-    const [u, v] = mp(fitMap(CROP.shot, SC.w, SC.h), PAD.x, PAD.y);
-    const [px, py] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v);
+    const [u, v] = mp(fitMap(CROP.shot, SCN.w, SCN.h), PAD.x, PAD.y);
+    const [px, py] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
     const kz = 1 + zp * 9; c.translate(lerp(px, 540, zp), lerp(py, 960, zp)); c.scale(kz, kz); c.translate(-px, -py); c.filter = `blur(${zp * 5}px)`;
   }
   c.drawImage(L, 0, 0); c.restore();
@@ -473,20 +509,19 @@ function chip(c, t, name, t0, t1, col = '#ffc84a') { // in-app game name, bottom
   c.fillStyle = 'rgba(10,10,14,.72)'; rr(c, -w / 2, -46, w, 92, 46); c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 18; c.stroke();
   c.shadowBlur = 0; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText(name, 0, 4); c.restore();
 }
-function gameLudo(c, t, lt) {
-  const k = 1.02 + .16 * E.sine(P(lt, 0, 2)); c.save(); cam(c, 540, 1080, k, lerp(-3, 0, E.out(P(lt, 0, 2))), 1060);
+// every game is drawn at its native size into a screen canvas, then shown on the 3D phone
+const GSCR = mk(1080, 2400);
+function gameLudo(c, lt) {
   c.drawImage(IMG.ludo, 0, 0);
   const g = .5 + .5 * Math.sin(lt * 7); glow(c, 210, 690, 260, PAL.gold, .25 + .2 * g); // current player's home breathes
   const rp = P(lt, .3, 1.05), land = lt >= 1.05;
   const face = land ? 6 : 1 + Math.floor(rnd(Math.floor(lt * 14)) * 6);
   const hop = land ? 0 : Math.abs(Math.sin(rp * Math.PI * 3)) * 60 * (1 - rp);
-  c.fillStyle = '#152038'; c.fillRect(495, 1537, 90, 90); // hide the static die
+  c.fillStyle = '#152038'; c.fillRect(495, 1537, 90, 90); // the dice tray, under the rolling die
   die(c, 540, 1582 - hop, 74 * (land ? 1 + .25 * (1 - E.out(P(lt, 1.05, 1.35))) : 1.1), face, land ? 0 : rp * 9);
   if (land) glow(c, 540, 1582, 160, PAL.gold, .5 * (1 - P(lt, 1.05, 1.8)));
-  c.restore();
 }
-function gameJack(c, t, lt) {
-  const k = .84 + .08 * E.sine(P(lt, 0, 2)); c.save(); cam(c, 540, 1290, k, lerp(2, 0, P(lt, 0, 2)), 1000);
+function gameJack(c, lt) {
   c.drawImage(IMG.jack, 0, 0);
   const cp = E.io(P(lt, .35, 1.25)), card = [800, 1900, 244, 122];
   if (cp > 0) {
@@ -496,64 +531,118 @@ function gameJack(c, t, lt) {
     c.translate(x + card[2] / 2, y + card[3] / 2); c.rotate(Math.sin(cp * Math.PI) * -.25); c.scale(s, s);
     c.drawImage(IMG.jack, card[0], card[1], card[2], card[3], -card[2] / 2, -card[3] / 2, card[2], card[3]); c.restore();
   }
-  c.restore();
 }
-function gameCarrom(c, t, lt) {
-  const k = 1.08 + .2 * E.sine(P(lt, 0, 2)); c.save(); cam(c, 540, 1160, k, lerp(-2.5, 1, P(lt, 0, 2)), 1060);
-  c.drawImage(IMG.carrom, 0, 0);
-  const shot = E.out(P(lt, .45, .75)), hit = lt > .75, cp = E.out5(P(lt, .72, 1.7));
-  c.drawImage(IMG.carrom, 170, 978, 180, 64, 170, 1048, 180, 64); // hide striker + aim line
-  c.drawImage(IMG.carrom, 384, 1016, 48, 48, 384, 1076, 48, 48); // hide black coin
-  const aim = P(lt, .0, .45); // the aim line pulls back before the shot
-  if (!hit) { c.fillStyle = 'rgba(255,250,235,.85)'; rr(c, 230, 1076, 110 * (1 - aim * .6) * (1 - shot), 8, 4); c.fill(); }
-  const sx = hit ? lerp(380, 352, E.out(P(lt, .75, 1.4))) : lerp(208, 380, shot);
-  c.drawImage(IMG.carrom, 178, 1050, 60, 60, sx - 30, 1050, 60, 60);
-  const bx = lerp(408, 600, cp), by = lerp(1100, 1015, cp);
-  c.drawImage(IMG.carrom, 384, 1076, 48, 48, bx - 24, by - 24, 48, 48);
-  if (hit) glow(c, 395, 1090, 120, PAL.white, .6 * (1 - P(lt, .75, 1.1)));
-  c.restore();
+// carrom: a real shot on the clean board: aim, release, the striker hits the black coin, both slide apart
+const CAR = { s: [207.5, 1083.5, 26.5], k: [408, 1100, 21], hitT: .82, relT: .62 };
+CAR.n = (() => { const d = CAR.s[2] + CAR.k[2], dy = CAR.k[1] - CAR.s[1], dx = Math.sqrt(d * d - dy * dy); CAR.cx = CAR.k[0] - dx; return [dx / d, dy / d]; })();
+function disc(c, img, x, y, r, lift = 0) {
+  c.save(); c.shadowColor = 'rgba(40,20,0,.45)'; c.shadowBlur = 8 + lift * 10; c.shadowOffsetX = 3 + lift * 4; c.shadowOffsetY = 5 + lift * 6;
+  c.drawImage(img, x - img.width / 2, y - img.height / 2); c.restore();
 }
-function gamePool(c, t, lt) {
-  const k = 1.5 * (1.02 + .12 * E.sine(P(lt, 0, 2))); c.save(); cam(c, 360, 560, k, lerp(1.5, -1, P(lt, 0, 2)), 1000);
-  c.drawImage(vf('v2', .1 + lt * 1.0), 0, 0); c.restore();
+function gameCarrom(c, lt) {
+  c.drawImage(IMG.cClean, 0, 0);
+  const [sx0, sy0] = CAR.s, [kx0, ky0] = CAR.k, [nx, ny] = CAR.n;
+  // striker
+  let sx = sx0, sy = sy0, vx = 0;
+  if (lt >= CAR.relT && lt < CAR.hitT) { const p = P(lt, CAR.relT, CAR.hitT); sx = lerp(sx0, CAR.cx, E.in2(p) * .35 + p * .65); vx = 1; }
+  else if (lt >= CAR.hitT) { const q = E.out(P(lt, CAR.hitT, CAR.hitT + .8)); sx = CAR.cx + 16 * q; sy = sy0 - 40 * q; }
+  // aim line: grows, breathes, then snaps back on release
+  if (lt < CAR.relT) {
+    const len = lerp(40, 112, E.out(P(lt, -.1, .35))) * (1 - E.in2(P(lt, .48, CAR.relT))) + 6 * Math.sin(lt * 12);
+    c.save(); c.shadowColor = 'rgba(255,240,200,.9)'; c.shadowBlur = 14; c.fillStyle = 'rgba(255,248,228,.95)'; rr(c, sx0 + 29, sy0 - 4, Math.max(0, len), 8, 4); c.fill(); c.restore();
+    const pulse = P(lt, 0, .5); c.save(); c.globalAlpha = .6 * (1 - pulse); c.strokeStyle = '#fff3c4'; c.lineWidth = 3; c.beginPath(); c.arc(sx0, sy0, 28 + 30 * pulse, 0, 7); c.stroke(); c.restore();
+  }
+  // coin
+  const kp = E.out(P(lt, CAR.hitT, CAR.hitT + 1.0)), kx = kx0 + nx * 62 * kp, ky = ky0 + ny * 62 * kp;
+  disc(c, IMG.cCoin, kx, ky, CAR.k[2]);
+  // speed trail while the striker flies
+  if (vx) for (let i = 4; i >= 1; i--) { c.save(); c.globalAlpha = .12 * (5 - i) / 4; c.drawImage(IMG.cStriker, sx - i * 22 - IMG.cStriker.width / 2, sy - IMG.cStriker.height / 2); c.restore(); }
+  disc(c, IMG.cStriker, sx, sy, CAR.s[2], vx ? .3 : 0);
+  // impact
+  const ip = P(lt, CAR.hitT, CAR.hitT + .35);
+  if (ip > 0 && ip < 1) {
+    const hx = CAR.cx + nx * CAR.s[2], hy = sy0 + ny * CAR.s[2];
+    glow(c, hx, hy, 90, PAL.white, .7 * (1 - ip));
+    c.save(); c.strokeStyle = `rgba(255,250,230,${.8 * (1 - ip)})`; c.lineWidth = 4 * (1 - ip) + 1; c.beginPath(); c.arc(hx, hy, 10 + 60 * E.out(ip), 0, 7); c.stroke(); c.restore();
+  }
 }
-function gameChess(c, t, lt) {
-  const k = 1.12 + .16 * E.sine(P(lt, 0, 2)); c.save(); cam(c, 540, 760, k, lerp(2, -1, P(lt, 0, 2)), 1000);
-  c.drawImage(IMG.chess, 0, 0);
-  const sq = 118.5, X = f => 66 + f * sq, Y = r => 299 + r * sq;
-  const mv = (f, r0, r1, p, light) => {
-    const e = [light ? X(2) : X(2), light ? Y(4) : Y(3)]; // empty c4 (light) / c5 (dark)
-    if (p <= 0) return; c.drawImage(IMG.chess, e[0], e[1], sq, sq, X(f), Y(r0), sq, sq);
-    const y = lerp(Y(r0), Y(r1), E.io(p)), lift = Math.sin(p * Math.PI) * 26;
-    c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 20 * Math.sin(p * Math.PI); c.shadowOffsetY = 18 * Math.sin(p * Math.PI);
-    c.drawImage(IMG.chess, X(f) + 6, Y(r0) + 6, sq - 12, sq - 12, X(f) + 6, y + 6 - lift, sq - 12, sq - 12); c.restore();
-    if (p >= 1) glow(c, X(f) + sq / 2, Y(r1) + sq / 2, 120, PAL.gold, .25);
+function gamePool(c, lt) { c.drawImage(vf('v2', .1 + lt * 1.0), 0, 0, 1080, 2166); }
+// chess: the opening plays out on the clean board: 1.e4 e5 2.d4 exd4, with lifted pieces, move highlights and a capture
+const CH = { X0: 66, Y0: 299, SQ: 118.5 };
+const chC = (f, r) => [CH.X0 + (f + .5) * CH.SQ, CH.Y0 + (r + .5) * CH.SQ];
+const CHMOVES = [
+  { p: 'ch_wp_e2', f0: 4, r0: 6, f1: 4, r1: 4, t0: .12, t1: .5 },
+  { p: 'ch_bp_e7', f0: 4, r0: 1, f1: 4, r1: 3, t0: .6, t1: .98 },
+  { p: 'ch_wp_d2', f0: 3, r0: 6, f1: 3, r1: 4, t0: 1.06, t1: 1.42 },
+  { p: 'ch_bp_e7', f0: 4, r0: 3, f1: 3, r1: 4, t0: 1.5, t1: 1.86, cap: 'ch_wp_d2' },
+];
+function gameChess(c, lt) {
+  c.drawImage(IMG.chClean, 0, 0);
+  const pos = { ch_wp_e2: [4, 6], ch_bp_e7: [4, 1], ch_wp_d2: [3, 6] }; let last = null, moving = null, captured = 0;
+  for (const m of CHMOVES) {
+    if (lt >= m.t1) { pos[m.p] = [m.f1, m.r1]; last = m; if (m.cap) captured = P(lt, m.t1 - .06, m.t1 + .2); }
+    else if (lt >= m.t0) { moving = m; if (m.cap) captured = 0; }
+  }
+  const hl = moving || last;
+  if (hl) { // from / to squares glow like the app's last-move marker
+    const a = moving ? E.out(P(lt, moving.t0, moving.t0 + .15)) : 1;
+    c.fillStyle = `rgba(255,210,60,${.42 * a})`;
+    for (const [f, r] of [[hl.f0, hl.r0], [hl.f1, hl.r1]]) c.fillRect(CH.X0 + f * CH.SQ, CH.Y0 + r * CH.SQ, CH.SQ, CH.SQ);
+  }
+  const draw = (key, x, y, k = 1, lift = 0, a = 1) => {
+    const im = IMG[key]; c.save(); c.globalAlpha = a; c.translate(x, y - lift); c.scale(k, k);
+    if (lift > 0) { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 + lift * .6; c.shadowOffsetY = lift * .7 + 4; }
+    c.drawImage(im, -im.width / 2, -im.height / 2); c.restore();
   };
-  mv(4, 6, 4, P(lt, .3, .75), true); mv(4, 1, 3, P(lt, 1.1, 1.55), false);
-  c.restore();
+  for (const key in pos) {
+    if (moving && moving.p === key) continue;
+    const [x, y] = chC(...pos[key]);
+    if (last && last.cap === key && lt >= last.t1 - .06) { // captured: pops away
+      if (captured < 1) draw(key, x, y, 1 - .6 * E.in2(captured), 0, 1 - captured); continue;
+    }
+    if (moving && moving.cap === key && lt < moving.t1 - .06) { draw(key, x, y); continue; }
+    if (moving && moving.cap === key) continue;
+    draw(key, x, y);
+  }
+  if (moving) {
+    const p = P(lt, moving.t0, moving.t1), e = E.io(p), [xa, ya] = chC(moving.f0, moving.r0), [xb, yb] = chC(moving.f1, moving.r1);
+    const lift = Math.sin(p * Math.PI) * 34; draw(moving.p, lerp(xa, xb, e), lerp(ya, yb, e), 1 + .14 * Math.sin(p * Math.PI), lift);
+  }
+  if (last) { // landing ring
+    const q = P(lt, last.t1, last.t1 + .4), [x, y] = chC(last.f1, last.r1);
+    if (q > 0 && q < 1) { c.save(); c.strokeStyle = `rgba(255,214,90,${.9 * (1 - q)})`; c.lineWidth = 5 * (1 - q) + 1; c.beginPath(); c.arc(x, y, 30 + 50 * E.out(q), 0, 7); c.stroke(); c.restore(); }
+    if (last.cap && q > 0 && q < 1) glow(c, x, y, 150, PAL.gold, .55 * (1 - q));
+  }
 }
-function gameOhno(c, t, lt) {
-  const k = 1.5 * (.98 + .1 * E.sine(P(lt, 0, 2))); c.save(); cam(c, 360, 830, k, lerp(-1.5, 1.5, P(lt, 0, 2)), 1060);
-  c.drawImage(vf('v3', 10.6 + lt), 0, 0); c.restore();
-}
-function gameMafia(c, t, lt) {
-  const k = 1.06 + .14 * E.sine(P(lt, 0, 2)); c.save(); cam(c, 540, 1300, k, lerp(1.5, -1, P(lt, 0, 2)), 1060);
+function gameOhno(c, lt) { c.drawImage(vf('v3', 10.6 + lt), 0, 0, 1080, 2241); }
+function gameMafia(c, lt) {
   c.drawImage(IMG.mafia, 0, 0);
   const sx = lerp(200, 900, E.io(P(lt, 0, 2))); // a spotlight searching the players
   c.globalCompositeOperation = 'overlay'; glow(c, sx, 1180, 300, PAL.white, .45); c.globalCompositeOperation = 'source-over';
-  c.restore();
 }
-function gameChair(c, t, lt) { const k = 1.2; c.save(); cam(c, 540, 680, k, 0, 1000); c.drawImage(IMG.chair, 0, 0); c.restore(); }
 const GAMES = [
-  { a: T.ludo, f: gameLudo, name: 'لودو', tint: PAL.gold, tr: 'none' },
-  { a: T.jack, f: gameJack, name: 'جاكارو', tint: PAL.gold, tr: 'whipX' },
-  { a: T.carrom, f: gameCarrom, name: 'الكيرم', tint: PAL.teal, tr: 'punch' },
-  { a: T.pool, f: gamePool, name: 'البلياردو', tint: PAL.teal, tr: 'whipY' },
-  { a: T.chess, f: gameChess, name: 'الشطرنج', tint: PAL.gold, tr: 'spin' },
-  { a: T.ohno, f: gameOhno, name: 'أوه نو', tint: PAL.purple, tr: 'slices' },
-  { a: T.mafia, f: gameMafia, name: 'المافيا', tint: PAL.purple, tr: 'curtain' },
+  { a: T.ludo, f: gameLudo, name: 'لودو', tint: PAL.gold, tr: 'none', crop: CROP.shot, foc: [540, 1150], cam: [1.18, 1.42, -16, -6] },
+  { a: T.jack, f: gameJack, name: 'جاكارو', tint: PAL.gold, tr: 'whipX', crop: CROP.shot, foc: [540, 1300], cam: [1.2, 1.4, 14, 5] },
+  { a: T.carrom, f: gameCarrom, name: 'الكيرم', tint: PAL.teal, tr: 'punch', crop: CROP.shot, foc: [470, 1110], cam: [1.3, 1.75, -14, -4] },
+  { a: T.pool, f: gamePool, name: 'البلياردو', tint: PAL.teal, tr: 'whipY', crop: [0, 0, 1080, 2166], foc: [540, 900], cam: [1.2, 1.45, 15, 4] },
+  { a: T.chess, f: gameChess, name: 'الشطرنج', tint: PAL.gold, tr: 'spin', crop: [0, 0, 1080, 1702], foc: [540, 900], cam: [1.25, 1.55, -14, -4] },
+  { a: T.ohno, f: gameOhno, name: 'أوه نو', tint: PAL.purple, tr: 'slices', crop: [0, 0, 1080, 2241], foc: [540, 1250], cam: [1.2, 1.4, 14, 4] },
+  { a: T.mafia, f: gameMafia, name: 'المافيا', tint: PAL.purple, tr: 'curtain', crop: CROP.shot, foc: [540, 1250], cam: [1.18, 1.38, -14, -4] },
 ];
-function drawGame(c, i, t) { const g = GAMES[i]; c.fillStyle = '#05060a'; c.fillRect(0, 0, W, H); g.f(c, t, t - g.a); }
+// show a native-size screen canvas on the 3D phone, keeping a focus point steady on the frame
+function phoneShot(c, t, drawScreen, crop, foc, s, ryDeg, rz, tint, ty = 1000) {
+  backdrop(c, t, tint, PAL.deep, 1);
+  const g = GSCR.ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 2400); drawScreen(g);
+  const [u, v] = mp(fitMap(crop, SCN.w, SCN.h), foc[0], foc[1]), ry = ryDeg * D2R;
+  const [ox, oy] = perspPt(0, 0, s, ry, rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
+  const cx = 540 - ox, cy = ty - oy;
+  phoneShadow(c, cx, cy, s, tint, .55);
+  phone3d(c, phone((k, w, h) => fit(k, GSCR, crop, w, h), { sheen: .3 - ry }), cx, cy, s, ry, rz);
+}
+function drawGame(c, i, t) {
+  const g = GAMES[i], lt = t - g.a, p = E.io(P(lt, -.15, 2.1)), [s0, s1, r0, r1] = g.cam;
+  phoneShot(c, t, k => g.f(k, lt), g.crop, g.foc, lerp(s0, s1, p), lerp(r0, r1, p), (i % 2 ? 1 : -1) * lerp(1.5, 0, p) * D2R, g.tint);
+}
 function sGames(c, t) {
   let i = GAMES.findIndex((g, j) => t >= g.a && (j === GAMES.length - 1 || t < GAMES[j + 1].a)); if (i < 0) i = 0;
   const g = GAMES[i], lt = t - g.a, tw = .14; // transition half-width
@@ -584,12 +673,12 @@ function sGames(c, t) {
   // beat flash on every cut
   GAMES.forEach(g2 => { if (g2.a > T.games) flash(c, t, g2.a, .22, .18); });
 }
-const FLASHSEQ = [['ludo', 540, 1300, 1.8], ['chess', 540, 760, 2.0], ['carrom', 400, 1090, 2.4], ['jack', 540, 1960, 2.0], ['mafia', 540, 1150, 1.9], ['chair', 540, 700, 1.7], ['ludo', 210, 690, 2.2], ['carrom', 540, 1180, 2.6]];
+const FLASHSEQ = [['ludo', 540, 1150], ['chClean', 540, 900], ['cClean', 540, 1150], ['jack', 540, 1500], ['mafia', 540, 1200], ['chair', 540, 900], ['ludo', 300, 900], ['cClean', 540, 1250]];
 function sFlash(c, t) {
-  const lt = t - T.flash, i = Math.min(7, Math.floor(lt / .125)), [k, fx, fy, z] = FLASHSEQ[i], p = (lt % .125) / .125;
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  c.save(); cam(c, fx, fy, z * (1 + p * .12), (i % 2 ? 4 : -4), 960); c.drawImage(IMG[k], 0, 0); c.restore();
-  c.fillStyle = `rgba(255,220,140,${.35 * (1 - p)})`; c.fillRect(0, 0, W, H);
+  const lt = t - T.flash, i = Math.min(7, Math.floor(lt / .125)), [k, fx, fy] = FLASHSEQ[i], p = (lt % .125) / .125, img = IMG[k];
+  const crop = img.height < 2000 ? [0, 0, img.width, img.height] : CROP.shot;
+  phoneShot(c, t, g => g.drawImage(img, 0, 0), crop, [fx, fy], 1.55 + p * .2, (i % 2 ? 1 : -1) * (24 - p * 8), (i % 2 ? -3 : 3) * D2R, PAL.gold, 960);
+  c.fillStyle = `rgba(255,220,140,${.3 * (1 - p)})`; c.fillRect(0, 0, W, H);
 }
 
 /* ---------- leaderboard + community (one continuous phone) ---------- */
@@ -621,7 +710,7 @@ function sCommunity(c, t) {
   phoneShadow(k, ph.cx, ph.cy, ph.s, isLb ? PAL.gold : PAL.blue, .5);
   const contentT = fp > 0 && fp < .5 ? T.flip[0] - .01 : t;
   if (t >= T.chats && t < T.groups + 2) bubbles(k, t);
-  persp(k, phone(commContent(contentT), { sheen: .3 - ry }), ph.cx, ph.cy, ph.s, ry, ph.rz);
+  phone3d(k, phone(commContent(contentT), { sheen: .3 - ry }), ph.cx, ph.cy, ph.s, ry, ph.rz);
   if (fp > 0 && fp < 1) { k.save(); k.globalAlpha = Math.sin(fp * Math.PI) * .5; k.globalCompositeOperation = 'screen'; glow(k, 540, 1150, 700, PAL.white, .4); k.restore(); }
   words(k, t, [['من', 'w'], ['يتصدر', 'w'], ['القمة؟', 'gpill']], { x: 540, y: 300, size: 100, t0: T.top, tOut: T.topOut, stagger: .14 });
   words(k, t, [['نافس', 'gold'], ['الجميع', 'w']], { x: 540, y: 250, size: 92, t0: T.compete, tOut: T.competeOut - .4, stagger: .14 });
@@ -631,8 +720,8 @@ function sCommunity(c, t) {
   // push into the moon of the dark theme
   const zp = E.inE(P(t, ...T.moon));
   if (zp > 0) {
-    const [u, v] = mp(fitMap(CROP.shot, SC.w, SC.h), MOON.x, MOON.y);
-    const [mx, my] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, PH.bez + u, PH.bez + v);
+    const [u, v] = mp(fitMap(CROP.shot, SCN.w, SCN.h), MOON.x, MOON.y);
+    const [mx, my] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
     const kz = 1 + zp * 16; c.save(); c.translate(lerp(mx, 540, zp), lerp(my, 960, zp)); c.scale(kz, kz); c.translate(-mx, -my); c.filter = `blur(${zp * 4}px)`; c.drawImage(L, 0, 0); c.restore();
     c.fillStyle = `rgba(0,0,0,${E.in2(zp) * .75})`; c.fillRect(0, 0, W, H);
   } else c.drawImage(L, 0, 0);
@@ -768,7 +857,7 @@ function soonPanel(c, t) {
 }
 /* ---------- brand ---------- */
 function brandPhoneT(t) { const p = E.out(P(t, T.brand, T.appTap)); return { cx: 540, cy: 1000, s: .95 + .03 * p, ry: lerp(14, 0, p) * D2R, rz: 0 }; }
-const APP = { x: SC.w / 2, y: SC.h * .46, s: 200 };
+const APP = { x: SCN.w / 2, y: SCN.h * .46, s: 200 };
 function homeContent(t) {
   return (c, w, h) => {
     cover(c, IMG.pattern, [0, 0, 941, 1672], w, h); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, w, h);
@@ -785,11 +874,11 @@ function sBrand(c, t) {
   const ph = brandPhoneT(t), op = E.io(P(t, ...T.appOpen));
   if (op < 1) {
     const fade = E.sine(op); const s = ph.s * (1 + op * 1.2);
-    c.save(); c.globalAlpha = 1 - fade; phoneShadow(c, ph.cx, ph.cy, ph.s); persp(c, phone(homeContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy + op * 200, s, ph.ry, 0); c.restore();
-    if (t < T.appOpen[0] + .05) { const [ax, ay] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, PH.bez + APP.x, PH.bez + APP.y); ripple(c, ax, ay, t, T.appTap); }
+    c.save(); c.globalAlpha = 1 - fade; phoneShadow(c, ph.cx, ph.cy, ph.s); phone3d(c, phone(homeContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy + op * 200, s, ph.ry, 0); c.restore();
+    if (t < T.appOpen[0] + .05) { const [ax, ay] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, SCN.x + APP.x, SCN.y + APP.y); ripple(c, ax, ay, t, T.appTap); }
   }
   if (op > 0) { // the app icon leaves the phone and becomes the end logo (no drift once it lands)
-    const [ax, ay, sf] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, PH.bez + APP.x, PH.bez + APP.y);
+    const [ax, ay, sf] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, SCN.x + APP.x, SCN.y + APP.y);
     const w = lerp(APP.s * sf, END.iw, op), x = lerp(ax, END.cx, op), y = lerp(ay, END.iconY, op), h = w * 778 / 827;
     glow(c, x, y, 750, PAL.red, .45);
     if (t > T.sweep2 && t < T.sweep2 + 1.2) sweepImg(c, IMG.icon, x - w / 2, y - h / 2, w, h, P(t, T.sweep2, T.sweep2 + 1.1));
@@ -855,8 +944,8 @@ ev('prof1', T.prof1 + .16); ev('prof2', T.prof2 + .1); ev('search', T.search); e
 ev('fan', T.fan); ev('livePush', T.livePush[0]); ev('liveReveal', T.livePush[1]);
 ev('liveT', T.liveT + .16); ev('tap', T.tap); ev('room', T.room[0]); ev('roomT', T.roomT + .36); ev('roomSwipe', T.roomSwipe); ev('pad', T.pad); ev('padTap', T.padTap); ev('padZoom', T.padZoom[0]);
 ev('games', T.games); GAMES.forEach((g, i) => ev('game' + i, g.a));
-ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .35); ev('cardLand', T.jack + 1.25); ev('striker', T.carrom + .45); ev('coinHit', T.carrom + .75);
-ev('chess1', T.chess + .75); ev('chess2', T.chess + 1.55); ev('play1', T.play); ev('play2', T.play + .66); ev('play3', T.play + 1.32);
+ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .35); ev('cardLand', T.jack + 1.25); ev('striker', T.carrom + CAR.relT); ev('coinHit', T.carrom + CAR.hitT);
+CHMOVES.forEach((m, i) => ev('chess' + (i + 1), T.chess + m.t1)); ev('play1', T.play); ev('play2', T.play + .66); ev('play3', T.play + 1.32);
 for (let i = 0; i < 8; i++) ev('flash' + i, T.flash + i * .125);
 ev('lb', T.lb); ev('top', T.top + .28); ev('compete', T.compete); ev('competeLine', T.compete + .7);
 ev('flip', T.flip[0]); ev('flipMid', (T.flip[0] + T.flip[1]) / 2); ev('chats', T.chats); ev('plane', T.plane); ev('groups', T.groups); ev('comm1', T.comm1 + .16); ev('comm2', T.comm2 + .16);
