@@ -67,6 +67,7 @@ const IMG = {}, FILES = {
   light: 'assets/ui-theme-light.jpg', dark: 'assets/ui-theme-dark.jpg',
   plat2: 'assets/ui-platforms-light.jpg', search: 'assets/ui-search.jpg', profile: 'assets/ui-profile.jpg', room2: 'assets/live-room-speakers.jpg',
   cClean: 'assets/plates/carrom-clean.jpg', cStriker: 'assets/plates/carrom-striker.png', cCoin: 'assets/plates/carrom-coin.png',
+  lClean: 'assets/plates/ludo-clean.jpg', jClean: 'assets/plates/jack-clean.jpg', jCard: 'assets/plates/jack-card.png',
   chClean: 'assets/plates/chess-clean.jpg', ch_wp_e2: 'assets/plates/chess-wp_e2.png', ch_bp_e7: 'assets/plates/chess-bp_e7.png', ch_wp_d2: 'assets/plates/chess-wp_d2.png',
 };
 const MAXF = { v1: 2189, v2: 135, v3: 386, v4: 193 };
@@ -79,7 +80,7 @@ function vf(v, sec) {
   MISSING.add(k); return LAST[v] || IMG.icon;
 }
 // crop boxes that remove the phone's status bar / nav bar (no personal notifications on screen)
-const CROP = { shot: [0, 110, 1080, 2185], v1: [0, 36, 566, 1190], v2: [0, 0, 720, 1444], v3: [0, 0, 720, 1494], home: [0, 0, 620, 1280],
+const CROP = { shot: [0, 110, 1080, 2185], v1: [0, 62, 566, 1164], v2: [0, 0, 720, 1444], v3: [0, 0, 720, 1494], home: [0, 0, 620, 1280],
   plat2: [0, 110, 1080, 2178], room2: [0, 110, 1080, 2145], search: [0, 0, 1080, 2170], profile: [0, 0, 1080, 2235], v4: [0, 0, 1080, 1920] };
 // draw a crop of img to cover w x h, zoom around a focus point (fx,fy in crop 0..1)
 function cover(c, img, crop, w, h, zoom = 1, fx = .5, fy = .5, oy = 0) {
@@ -511,26 +512,29 @@ function chip(c, t, name, t0, t1, col = '#ffc84a') { // in-app game name, bottom
 }
 // every game is drawn at its native size into a screen canvas, then shown on the 3D phone
 const GSCR = mk(1080, 2400);
+// ludo: the die rolls in its own tray on the clean board and lands on a six
 function gameLudo(c, lt) {
-  c.drawImage(IMG.ludo, 0, 0);
+  c.drawImage(IMG.lClean, 0, 0);
   const g = .5 + .5 * Math.sin(lt * 7); glow(c, 210, 690, 260, PAL.gold, .25 + .2 * g); // current player's home breathes
-  const rp = P(lt, .3, 1.05), land = lt >= 1.05;
-  const face = land ? 6 : 1 + Math.floor(rnd(Math.floor(lt * 14)) * 6);
-  const hop = land ? 0 : Math.abs(Math.sin(rp * Math.PI * 3)) * 60 * (1 - rp);
-  c.fillStyle = '#152038'; c.fillRect(495, 1537, 90, 90); // the dice tray, under the rolling die
-  die(c, 540, 1582 - hop, 74 * (land ? 1 + .25 * (1 - E.out(P(lt, 1.05, 1.35))) : 1.1), face, land ? 0 : rp * 9);
-  if (land) glow(c, 540, 1582, 160, PAL.gold, .5 * (1 - P(lt, 1.05, 1.8)));
+  const rp = P(lt, .3, 1.05), land = lt >= 1.05, rolling = lt >= .3 && !land;
+  const face = land ? 6 : lt < .3 ? 2 : 1 + Math.floor(rnd(Math.floor(lt * 14)) * 6);
+  const hop = rolling ? Math.abs(Math.sin(rp * Math.PI * 3)) * 22 * (1 - rp) : 0;
+  const k = land ? 1 + .08 * Math.sin(Math.PI * P(lt, 1.05, 1.3)) : 1;
+  die(c, 540 + (rolling ? Math.sin(rp * 9) * 6 * (1 - rp) : 0), 1583 - hop, 70 * k, face, rolling ? rp * 7 * (1 - rp * .5) : 0);
+  if (land) glow(c, 540, 1583, 120, PAL.gold, .45 * (1 - P(lt, 1.05, 1.8)));
 }
+// jackaroo: the 8 of hearts is picked from the hand and played onto the centre pile, at the pile's size
+const JK = { from: [801, 1901, 246, 122], to: [424.5, 1155] };
 function gameJack(c, lt) {
-  c.drawImage(IMG.jack, 0, 0);
-  const cp = E.io(P(lt, .35, 1.25)), card = [800, 1900, 244, 122];
-  if (cp > 0) {
-    c.fillStyle = '#121b2b'; rr(c, card[0] - 2, card[1] - 2, card[2] + 4, card[3] + 4, 14); c.fill();
-    const x = lerp(card[0], 540 - card[2] * .7, cp), y = lerp(card[1], 1100, cp) - Math.sin(cp * Math.PI) * 160, s = 1 + .4 * cp;
-    c.save(); c.shadowColor = 'rgba(255,200,80,.9)'; c.shadowBlur = 40 * Math.sin(cp * Math.PI) + 10;
-    c.translate(x + card[2] / 2, y + card[3] / 2); c.rotate(Math.sin(cp * Math.PI) * -.25); c.scale(s, s);
-    c.drawImage(IMG.jack, card[0], card[1], card[2], card[3], -card[2] / 2, -card[3] / 2, card[2], card[3]); c.restore();
-  }
+  c.drawImage(IMG.jClean, 0, 0);
+  const [x0, y0, w, h] = JK.from, cx0 = x0 + w / 2, cy0 = y0 + h / 2;
+  const sel = E.out(P(lt, .1, .35)), cp = E.io(P(lt, .4, 1.15)), lp = P(lt, 1.15, 1.6);
+  const x = lerp(cx0, JK.to[0], cp), y = lerp(cy0 - 26 * sel, JK.to[1], cp) - Math.sin(cp * Math.PI) * 120;
+  const sc = lerp(1 + .06 * sel, .52, cp) * (lp > 0 && lp < 1 ? 1 + .06 * Math.sin(lp * Math.PI) : 1), rot = lerp(0, -8, cp) * D2R;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc);
+  c.shadowColor = cp > 0 && cp < 1 ? 'rgba(0,0,0,.55)' : 'rgba(255,200,80,.8)'; c.shadowBlur = cp > 0 && cp < 1 ? 30 : 24 * sel * (1 - cp); c.shadowOffsetY = 14 * Math.sin(cp * Math.PI);
+  c.drawImage(IMG.jCard, -w / 2, -h / 2); c.restore();
+  if (lp > 0 && lp < 1) { c.save(); c.strokeStyle = `rgba(255,214,90,${.9 * (1 - lp)})`; c.lineWidth = 4 * (1 - lp) + 1; c.beginPath(); c.arc(JK.to[0], JK.to[1], 50 + 60 * E.out(lp), 0, 7); c.stroke(); c.restore(); glow(c, JK.to[0], JK.to[1], 140, PAL.gold, .4 * (1 - lp)); }
 }
 // carrom: a real shot on the clean board: aim, release, the striker hits the black coin, both slide apart
 const CAR = { s: [207.5, 1083.5, 26.5], k: [408, 1100, 21], hitT: .82, relT: .62 };
@@ -673,7 +677,7 @@ function sGames(c, t) {
   // beat flash on every cut
   GAMES.forEach(g2 => { if (g2.a > T.games) flash(c, t, g2.a, .22, .18); });
 }
-const FLASHSEQ = [['ludo', 540, 1150], ['chClean', 540, 900], ['cClean', 540, 1150], ['jack', 540, 1500], ['mafia', 540, 1200], ['chair', 540, 900], ['ludo', 300, 900], ['cClean', 540, 1250]];
+const FLASHSEQ = [['lClean', 540, 1150], ['chClean', 540, 900], ['cClean', 540, 1150], ['jClean', 540, 1500], ['mafia', 540, 1200], ['chair', 540, 900], ['lClean', 300, 900], ['cClean', 540, 1250]];
 function sFlash(c, t) {
   const lt = t - T.flash, i = Math.min(7, Math.floor(lt / .125)), [k, fx, fy] = FLASHSEQ[i], p = (lt % .125) / .125, img = IMG[k];
   const crop = img.height < 2000 ? [0, 0, img.width, img.height] : CROP.shot;
@@ -944,7 +948,7 @@ ev('prof1', T.prof1 + .16); ev('prof2', T.prof2 + .1); ev('search', T.search); e
 ev('fan', T.fan); ev('livePush', T.livePush[0]); ev('liveReveal', T.livePush[1]);
 ev('liveT', T.liveT + .16); ev('tap', T.tap); ev('room', T.room[0]); ev('roomT', T.roomT + .36); ev('roomSwipe', T.roomSwipe); ev('pad', T.pad); ev('padTap', T.padTap); ev('padZoom', T.padZoom[0]);
 ev('games', T.games); GAMES.forEach((g, i) => ev('game' + i, g.a));
-ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .35); ev('cardLand', T.jack + 1.25); ev('striker', T.carrom + CAR.relT); ev('coinHit', T.carrom + CAR.hitT);
+ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .4); ev('cardLand', T.jack + 1.15); ev('striker', T.carrom + CAR.relT); ev('coinHit', T.carrom + CAR.hitT);
 CHMOVES.forEach((m, i) => ev('chess' + (i + 1), T.chess + m.t1)); ev('play1', T.play); ev('play2', T.play + .66); ev('play3', T.play + 1.32);
 for (let i = 0; i < 8; i++) ev('flash' + i, T.flash + i * .125);
 ev('lb', T.lb); ev('top', T.top + .28); ev('compete', T.compete); ev('competeLine', T.compete + .7);

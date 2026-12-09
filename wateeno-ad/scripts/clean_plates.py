@@ -61,4 +61,16 @@ for name, (f, r) in PIECES.items():
     out[y0 + 2:y1 - 2, x0 + 2:x1 - 2] = b   # empty the square: squares are flat colour
     meta['chess_' + name] = {'x': x0, 'y': y0, 'bg': [int(v) for v in b]}
 Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(O + 'chess-clean.jpg', quality=95)
+# ---------- ludo: empty dice tray (exact panel colour), the die is drawn live ----------
+im = np.array(Image.open(A + 'game-ludo.jpg').convert('RGB')); bgc = np.median(im[1525:1540, 470:610].reshape(-1, 3), 0)
+im[1543:1624, 500:581] = bgc; Image.fromarray(im).save(O + 'ludo-clean.jpg', quality=95); meta['ludo_bg'] = [int(v) for v in bgc]
+# ---------- jackaroo: the 8 of hearts leaves the hand; round-cornered card sprite ----------
+im = np.array(Image.open(A + 'game-jackaroo.jpg').convert('RGB')); x0, y0, x1, y1 = 801, 1901, 1047, 2023
+crop = im[y0:y1, x0:x1].astype(np.float32); hh, ww = crop.shape[:2]
+yy, xx = np.mgrid[:hh, :ww]; rad = 13
+dx = np.maximum(0, np.maximum(rad - xx, xx - (ww - 1 - rad))); dy = np.maximum(0, np.maximum(rad - yy, yy - (hh - 1 - rad)))
+a = np.clip(rad - np.hypot(dx, dy) + .5, 0, 1)
+Image.fromarray(np.dstack([crop, a * 255]).astype(np.uint8), 'RGBA').save(O + 'jack-card.png')
+bgc = np.median(im[1880:1895, 820:1030].reshape(-1, 3), 0); im[y0 - 3:y1 + 3, x0 - 4:x1 + 2] = bgc
+Image.fromarray(im).save(O + 'jack-clean.jpg', quality=95); meta['jack_card'] = [x0, y0, x1 - x0, y1 - y0]
 json.dump(meta, open(O + 'plates.json', 'w')); print(json.dumps(meta))
