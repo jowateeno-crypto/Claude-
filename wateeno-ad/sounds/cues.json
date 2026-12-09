@@ -308,6 +308,26 @@
 "pitch": 0.9
 },
 {
+"event": "chess3",
+"file": "ui-click-01",
+"db": -10,
+"align": "peak",
+"pitch": 1.05
+},
+{
+"event": "chess4",
+"file": "ui-click-01",
+"db": -9,
+"align": "peak",
+"pitch": 0.85
+},
+{
+"event": "chess4",
+"file": "pop-04",
+"db": -14,
+"align": "peak"
+},
+{
 "event": "flash0",
 "file": "shutter-01",
 "db": -17,
