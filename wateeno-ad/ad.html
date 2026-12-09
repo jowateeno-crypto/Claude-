@@ -131,6 +131,7 @@ function finish(c, t) {
 }
 
 /* ---------- text: word by word, blur → sharp, RTL ---------- */
+const WREG = new Map(); // every word reveal, for sound sync
 const FONT = (s, w = 900) => `${w} ${s}px Alex`;
 function textFill(c, style, y, size) {
   if (style === 'gold') { const g = c.createLinearGradient(0, y - size * .7, 0, y + size * .3); g.addColorStop(0, '#fff1b8'); g.addColorStop(.55, '#ffc84a'); g.addColorStop(1, '#c98a16'); return g; }
@@ -152,6 +153,7 @@ function words(c, t, line, o) {
   ws.forEach((wd, i) => {
     const cx = x - wd.w / 2; x -= wd.w + sp;
     const t0 = o.t0 + i * st, p = E.out(P(t, t0, t0 + dur));
+    const key = wd.s + '@' + t0.toFixed(3); if (!WREG.has(key)) WREG.set(key, { word: wd.s, t: +t0.toFixed(3), sty: wd.sty, size: Math.round(size), i, n: ws.length });
     const so = Math.min(st * .5, .07), q = o.tOut != null ? E.in2(P(t, o.tOut + i * so, o.tOut + i * so + .38)) : 0;
     const a = p * (1 - q); if (a <= .002) return;
     const blur = (1 - p) * 18 + q * 20, y = o.y + (1 - p) * 34 - q * 40;
@@ -863,6 +865,9 @@ SVC.forEach((s, i) => ev('svc' + i, T.svc + i * T.svcGap)); ev('panelOut', T.pan
 ev('more1', T.more1); ev('more2', T.more2 + .18); ev('soonHit', T.soonHit); ev('soonOut', T.soonOut); ev('brand', T.brand); ev('appTap', T.appTap); ev('appOpen', T.appOpen[0]); ev('appLand', T.appOpen[1]);
 ev('wm2', T.wm2); ev('end1', T.end1); ev('cta', T.cta); ev('stores', T.stores); ev('end', T.end);
 window.EVENTS = EV;
+// sample the whole timeline once to list every word reveal (each becomes a sound cue)
+window.wordEvents = () => { for (let t = 0; t < T.end; t += .1) { MISSING.clear(); draw(t); } return [...WREG.values()].sort((a, b) => a.t - b.t); };
+GAMES.forEach((g, i) => ev('chip' + i, g.a + .15)); ev('liveBadge', T.live[0] + .45);
 
 window.ready = (async () => {
   const ks = Object.keys(FILES); const ims = await Promise.all(ks.map(k => loadImg(FILES[k]))); ks.forEach((k, i) => IMG[k] = ims[i]);

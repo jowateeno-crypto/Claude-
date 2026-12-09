@@ -1,77 +1,7 @@
 [
 {
-"event": "hook0",
-"file": "impact-04",
-"db": -11,
-"align": "peak",
-"pitch": 1.0
-},
-{
-"event": "hook0",
-"file": "sub-boom-05",
-"db": -14,
-"align": "peak"
-},
-{
-"event": "hook1",
-"file": "impact-04",
-"db": -11,
-"align": "peak",
-"pitch": 1.04
-},
-{
-"event": "hook1",
-"file": "sub-boom-05",
-"db": -14,
-"align": "peak"
-},
-{
-"event": "hook2",
-"file": "impact-04",
-"db": -11,
-"align": "peak",
-"pitch": 1.08
-},
-{
-"event": "hook2",
-"file": "sub-boom-05",
-"db": -14,
-"align": "peak"
-},
-{
-"event": "hook3",
-"file": "impact-04",
-"db": -11,
-"align": "peak",
-"pitch": 1.14
-},
-{
-"event": "hook3",
-"file": "sub-boom-05",
-"db": -14,
-"align": "peak"
-},
-{
-"event": "hookL1",
-"file": "whoosh-02",
-"db": -18,
-"align": "peak"
-},
-{
-"event": "hookL2",
-"file": "impact-02",
-"db": -12,
-"align": "peak"
-},
-{
 "event": "hookOut",
 "file": "whoosh-01",
-"db": -20,
-"align": "peak"
-},
-{
-"event": "meet",
-"file": "sparkle-02",
 "db": -20,
 "align": "peak"
 },
@@ -119,18 +49,6 @@
 "align": "peak"
 },
 {
-"event": "tag1",
-"file": "pop-02",
-"db": -20,
-"align": "peak"
-},
-{
-"event": "tag2",
-"file": "impact-04",
-"db": -15,
-"align": "peak"
-},
-{
 "event": "morphEnd",
 "file": "whoosh-01",
 "db": -13,
@@ -141,45 +59,6 @@
 "file": "whoosh-05",
 "db": -24,
 "align": "start"
-},
-{
-"event": "w1",
-"file": "impact-04",
-"db": -14,
-"align": "peak",
-"pitch": 1.0
-},
-{
-"event": "w1",
-"file": "sub-boom-05",
-"db": -17,
-"align": "peak"
-},
-{
-"event": "w2",
-"file": "impact-04",
-"db": -14,
-"align": "peak",
-"pitch": 1.06
-},
-{
-"event": "w2",
-"file": "sub-boom-05",
-"db": -17,
-"align": "peak"
-},
-{
-"event": "w3",
-"file": "impact-04",
-"db": -14,
-"align": "peak",
-"pitch": 1.12
-},
-{
-"event": "w3",
-"file": "sub-boom-05",
-"db": -17,
-"align": "peak"
 },
 {
 "event": "explore",
@@ -194,28 +73,9 @@
 "align": "peak"
 },
 {
-"event": "clipT",
-"file": "impact-02",
-"db": -15,
-"align": "peak"
-},
-{
 "event": "clipOut",
 "file": "whoosh-06",
 "db": -15,
-"align": "peak"
-},
-{
-"event": "prof1",
-"file": "impact-04",
-"db": -14,
-"align": "peak",
-"pitch": 0.95
-},
-{
-"event": "prof2",
-"file": "pop-01",
-"db": -19,
 "align": "peak"
 },
 {
@@ -271,12 +131,6 @@
 "pitch": 1.2
 },
 {
-"event": "srch2",
-"file": "impact-02",
-"db": -16,
-"align": "peak"
-},
-{
 "event": "fan",
 "file": "whoosh-05",
 "db": -18,
@@ -301,13 +155,6 @@
 "align": "peak"
 },
 {
-"event": "liveT",
-"file": "impact-04",
-"db": -16,
-"align": "peak",
-"pitch": 0.94
-},
-{
 "event": "tap",
 "file": "ui-click-02",
 "db": -12,
@@ -317,12 +164,6 @@
 "event": "room",
 "file": "slide-05",
 "db": -17,
-"align": "peak"
-},
-{
-"event": "roomT",
-"file": "impact-02",
-"db": -15,
 "align": "peak"
 },
 {
@@ -467,27 +308,6 @@
 "pitch": 0.9
 },
 {
-"event": "play1",
-"file": "impact-04",
-"db": -16,
-"align": "peak",
-"pitch": 1.0
-},
-{
-"event": "play2",
-"file": "impact-04",
-"db": -16,
-"align": "peak",
-"pitch": 1.05
-},
-{
-"event": "play3",
-"file": "impact-04",
-"db": -16,
-"align": "peak",
-"pitch": 1.12
-},
-{
 "event": "flash0",
 "file": "shutter-01",
 "db": -17,
@@ -570,24 +390,6 @@
 "align": "peak"
 },
 {
-"event": "top",
-"file": "sparkle-02",
-"db": -16,
-"align": "peak"
-},
-{
-"event": "compete",
-"file": "impact-04",
-"db": -16,
-"align": "peak"
-},
-{
-"event": "competeLine",
-"file": "sparkle-04",
-"db": -20,
-"align": "peak"
-},
-{
 "event": "flipMid",
 "file": "whoosh-06",
 "db": -14,
@@ -609,18 +411,6 @@
 "event": "groups",
 "file": "notification-01",
 "db": -21,
-"align": "peak"
-},
-{
-"event": "comm1",
-"file": "pop-02",
-"db": -18,
-"align": "peak"
-},
-{
-"event": "comm2",
-"file": "impact-02",
-"db": -15,
 "align": "peak"
 },
 {
@@ -747,18 +537,6 @@
 "align": "peak"
 },
 {
-"event": "more1",
-"file": "impact-02",
-"db": -17,
-"align": "peak"
-},
-{
-"event": "more2",
-"file": "impact-06",
-"db": -19,
-"align": "peak"
-},
-{
 "event": "soonHit",
 "file": "riser-01",
 "db": -12,
@@ -813,12 +591,6 @@
 "align": "peak"
 },
 {
-"event": "end1",
-"file": "pop-01",
-"db": -22,
-"align": "peak"
-},
-{
 "event": "cta",
 "file": "impact-04",
 "db": -12,
@@ -828,6 +600,1366 @@
 "event": "cta",
 "file": "sparkle-02",
 "db": -15,
+"align": "peak"
+},
+{
+"event": "word0",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word0",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word0",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word1",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word1",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word1",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word2",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word2",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word2",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word3",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word3",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word3",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word4",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word4",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word5",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word5",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word6",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word6",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word7",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word7",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word8",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word8",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word9",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word9",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word10",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word10",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word11",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word11",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word12",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word12",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word13",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word13",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word14",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word14",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word15",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word15",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word15",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word16",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word16",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word16",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word17",
+"file": "impact-04",
+"db": -11,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word17",
+"file": "sub-boom-05",
+"db": -15,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word17",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.3
+},
+{
+"event": "word18",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word18",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word19",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word19",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word20",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word20",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word21",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word21",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word22",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word22",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word23",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word23",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word24",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word24",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word25",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word25",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word26",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word26",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word27",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word27",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word28",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word28",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word29",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word29",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word30",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word30",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word31",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word31",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word32",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word32",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word33",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word33",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word34",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word34",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word35",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word35",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word36",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word36",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word37",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word37",
+"file": "sparkle-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word38",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word38",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word39",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word39",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word40",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word40",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word41",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word41",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word42",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word42",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word43",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word43",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word44",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word44",
+"file": "sparkle-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word45",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word45",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word46",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word46",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word47",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word47",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word48",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word48",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word49",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word49",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word50",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word50",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word51",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word51",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word52",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word52",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word53",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word53",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word54",
+"file": "impact-02",
+"db": -13,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word54",
+"file": "pop-02",
+"db": -16,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word55",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word55",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word56",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word56",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word57",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word57",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word58",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word58",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word59",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word59",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word60",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word60",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word61",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word61",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word62",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word62",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word63",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word63",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word64",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word64",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word65",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word65",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word66",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word66",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word67",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word67",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word68",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word68",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word69",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word69",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word70",
+"file": "impact-02",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word70",
+"file": "sparkle-02",
+"db": -19,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word71",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word71",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word72",
+"file": "whoosh-03",
+"db": -20,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word72",
+"file": "ui-click-05",
+"db": -17,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word73",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word73",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word74",
+"file": "impact-04",
+"db": -14,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "word74",
+"file": "pop-01",
+"db": -20,
+"align": "peak",
+"offset": 0.08
+},
+{
+"event": "word75",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word75",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.0
+},
+{
+"event": "word76",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word76",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.03
+},
+{
+"event": "word77",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word77",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.06
+},
+{
+"event": "word78",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word78",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.09
+},
+{
+"event": "word79",
+"file": "whoosh-03",
+"db": -22,
+"align": "end",
+"offset": 0.08,
+"dur": 0.25
+},
+{
+"event": "word79",
+"file": "ui-click-05",
+"db": -19,
+"align": "peak",
+"offset": 0.08,
+"pitch": 1.12
+},
+{
+"event": "chip0",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.0
+},
+{
+"event": "chip1",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.03
+},
+{
+"event": "chip2",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.06
+},
+{
+"event": "chip3",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.09
+},
+{
+"event": "chip4",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.12
+},
+{
+"event": "chip5",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.15
+},
+{
+"event": "chip6",
+"file": "pop-02",
+"db": -18,
+"align": "peak",
+"pitch": 1.18
+},
+{
+"event": "liveBadge",
+"file": "notification-06",
+"db": -19,
 "align": "peak"
 }
 ]

@@ -32,7 +32,7 @@ ffmpeg -i assets/video/v4-*.mp4 -vf fps=30 -q:v 3 -start_number 0 frames/v4/%05d
 node scripts/render_frames.mjs ad.html out/frames 30 3
 ffmpeg -framerate 30 -i out/frames/%05d.jpg -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p out/wateeno-ad-silent.mp4
 # 3) الصوت: الموسيقى مؤلفة بالكود، والمؤثرات موضوعة على أحداث الصفحة نفسها
-CHROME=/path/to/chrome node scripts/render.mjs events ad.html out/events.json
+node scripts/word_events.mjs ad.html out/events.json out/words.json   # scene events + one event per word (each word gets a sound)
 python3 scripts/music.py out/music.wav
 python3 scripts/cues.py
 python3 scripts/mix.py sounds/cues.json out/sfx.wav --lib sounds/sfx-pack --events out/events.json --len 88
