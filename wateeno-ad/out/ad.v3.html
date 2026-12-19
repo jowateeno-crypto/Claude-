@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>Wateeno — cinematic ad</title>
+<style>
+@font-face{font-family:Alex;font-weight:400;src:url(fonts/alexandria-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Alex;font-weight:400;src:url(fonts/alexandria-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Alex;font-weight:700;src:url(fonts/alexandria-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Alex;font-weight:700;src:url(fonts/alexandria-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Alex;font-weight:900;src:url(fonts/alexandria-arabic-900-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:Alex;font-weight:900;src:url(fonts/alexandria-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{display:block;width:540px;height:960px}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* ============================================================================
+   WATEENO — cinematic vertical ad (1080x1920, 30 fps). Every beat lives in T.
+   Music is 120 BPM: one beat = 0.5 s, one bar = 2 s. Cuts land on the grid.
+   ========================================================================== */
+const W = 1080, H = 1920, FPS = 30;
+const T = {
+  // 0 · promotional hook (no logo yet), then "meet Wateeno"
+  hook: [0.5, 1.0, 1.5, 2.0], hookL1: 2.5, hookL2: 3.0, hookOut: 4.3, meet: 4.75,
+  // 1 · logo
+  line: [4.8, 6.6], icon: [6.3, 7.0], hit: 7.0, wordmark: 7.5, tag1: 8.5, tag2: 9.5, tagOut: 10.4, morph: [10.75, 11.75],
+  // 2 · social: feed → explore → profile clip → profile → search → home → LIVE ring
+  social: [11.75, 30.3], w1: 12.0, w2: 13.0, w3: 14.0, wOut: 15.6, explore: 15.0,
+  clip: [17.0, 20.0], clipT: 17.25, profile: 20.0, prof1: 20.25, prof2: 20.85, profOut: 22.7,
+  search: 23.0, rows: 23.6, srch1: 23.25, srch2: 23.75, srchOut: 26.7, fan: 27.0, livePush: [28.3, 30.1],
+  // 3 · live
+  live: [29.2, 40.0], liveT: 30.5, liveOut: 33.3, tap: 33.5, room: [33.65, 34.25], roomT: 34.5, roomOut: 37.4, roomSwipe: 37.0,
+  pad: 38.5, padTap: 39.0, padZoom: [39.2, 40.0],
+  // 4 · games (one bar each)
+  games: 40.0, ludo: 40.0, jack: 42.0, carrom: 44.0, pool: 46.0, chess: 48.0, ohno: 50.0, mafia: 52.0, flash: 54.0,
+  challenge: 40.0, challengeOut: 43.6, play: 44.0, playOut: 47.7,
+  // leaderboard
+  lb: 55.0, top: 55.0, topOut: 57.4, compete: 57.75, competeOut: 61.0,
+  // 5 · community
+  flip: [61.25, 61.85], chats: 61.85, plane: 63.75, groups: 65.0, comm1: 62.0, comm2: 64.0, commOut: 66.6,
+  theme: 67.0, themeWipe: [67.75, 68.25], moon: [68.35, 69.35],
+  // 6 · coming soon (the app's own "soon" services row)
+  soon: 69.15, panel: 69.9, svc: 70.6, svcGap: .75, panelOut: 75.2, more1: 75.5, more2: 76.0, soonHit: 77.5, soonOut: 79.5,
+  // 7 · brand
+  brand: 80.0, home: 80.0, appTap: 81.75, appOpen: [82.0, 83.0], wm2: 83.0, sweep2: 83.2, end1: 83.75, cta: 85.25, stores: 85.9,
+  end: 88.0
+};
+window.TOTAL = T.end;
+
+/* ---------- helpers ---------- */
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => cl((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const E = {
+  io: p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2,
+  out: p => 1 - Math.pow(1 - p, 3), out5: p => 1 - Math.pow(1 - p, 5),
+  outE: p => p >= 1 ? 1 : 1 - Math.pow(2, -10 * p), inE: p => p <= 0 ? 0 : Math.pow(2, 10 * p - 10),
+  in3: p => p * p * p, in2: p => p * p, sine: p => -(Math.cos(Math.PI * p) - 1) / 2,
+};
+const D2R = Math.PI / 180;
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; }
+function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function rnd(s) { let x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/* ---------- sources ---------- */
+const IMG = {}, FILES = {
+  logo: 'assets/logo-official.png', icon: 'assets/logo-icon.png', wm: 'assets/logo-wordmark.png', pattern: 'assets/bg-dark-pattern.png',
+  plat: 'assets/ui-platforms-list.jpg', homeDark: 'assets/ui-home-dark.jpg', chair: 'assets/game-chair.jpg', carrom: 'assets/game-carrom.jpg',
+  jack: 'assets/game-jackaroo.jpg', ludo: 'assets/game-ludo.jpg', chess: 'assets/game-chess.jpg', mafia: 'assets/game-mafia.jpg',
+  light: 'assets/ui-theme-light.jpg', dark: 'assets/ui-theme-dark.jpg',
+  plat2: 'assets/ui-platforms-light.jpg', search: 'assets/ui-search.jpg', profile: 'assets/ui-profile.jpg', room2: 'assets/live-room-speakers.jpg',
+  cClean: 'assets/plates/carrom-clean.jpg', cStriker: 'assets/plates/carrom-striker.png', cCoin: 'assets/plates/carrom-coin.png',
+  lClean: 'assets/plates/ludo-clean.jpg', jClean: 'assets/plates/jack-clean.jpg', jCard: 'assets/plates/jack-card.png',
+  chClean: 'assets/plates/chess-clean.jpg', ch_wp_e2: 'assets/plates/chess-wp_e2.png', ch_bp_e7: 'assets/plates/chess-bp_e7.png', ch_wp_d2: 'assets/plates/chess-wp_d2.png',
+};
+const MAXF = { v1: 2189, v2: 135, v3: 386, v4: 193 };
+const FC = new Map(), MISSING = new Set(), LAST = {};
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(src); i.src = src; });
+function vf(v, sec) {
+  const n = Math.max(0, Math.min(MAXF[v] - 1, Math.round(sec * 30)));
+  const k = `frames/${v}/${String(n).padStart(5, '0')}.jpg`;
+  const im = FC.get(k); if (im) { LAST[v] = im; return im; }
+  MISSING.add(k); return LAST[v] || IMG.icon;
+}
+// crop boxes that remove the phone's status bar / nav bar (no personal notifications on screen)
+const CROP = { shot: [0, 110, 1080, 2185], v1: [0, 62, 566, 1164], v2: [0, 0, 720, 1444], v3: [0, 0, 720, 1494], home: [0, 0, 620, 1280],
+  plat2: [0, 110, 1080, 2178], room2: [0, 110, 1080, 2145], search: [0, 0, 1080, 2170], profile: [0, 0, 1080, 2235], v4: [0, 0, 1080, 1920] };
+// draw a crop of img to cover w x h, zoom around a focus point (fx,fy in crop 0..1)
+function cover(c, img, crop, w, h, zoom = 1, fx = .5, fy = .5, oy = 0) {
+  const [sx, sy, sw, sh] = crop; const s = Math.max(w / sw, h / sh) * zoom;
+  const dw = sw * s, dh = sh * s; let dx = w / 2 - fx * dw, dy = h / 2 - fy * dh + oy;
+  dx = Math.min(0, Math.max(w - dw, dx)); dy = Math.min(0, Math.max(h - dh, dy));
+  c.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  return { s, dx, dy, sx, sy }; // map: screenX = dx + (imgX - sx) * s
+}
+
+function fitMap(crop, w, h) { const [sx, sy, sw, sh] = crop, s = Math.min(w / sw, h / sh); return { s, dx: (w - sw * s) / 2, dy: (h - sh * s) / 2, sx, sy }; }
+function fit(c, img, crop, w, h) {
+  const [sx, sy, sw, sh] = crop, m = fitMap(crop, w, h), dw = sw * m.s, dh = sh * m.s;
+  if (m.dy > .5) { c.drawImage(img, sx, sy, sw, 1, 0, 0, w, m.dy + 1); c.drawImage(img, sx, sy + sh - 1, sw, 1, 0, m.dy + dh - 1, w, h - m.dy - dh + 1); }
+  if (m.dx > .5) { c.drawImage(img, sx, sy, 1, sh, 0, 0, m.dx + 1, h); c.drawImage(img, sx + sw - 1, sy, 1, sh, m.dx + dw - 1, 0, w - m.dx - dw + 1, h); }
+  c.drawImage(img, sx, sy, sw, sh, m.dx, m.dy, dw, dh); return m;
+}
+const mp = (m, x, y) => [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s];
+/* ---------- layers ---------- */
+const ctx = document.getElementById('c').getContext('2d');
+const LAY = [mk(W, H), mk(W, H), mk(W, H), mk(W, H), mk(W, H), mk(W, H)];
+function layer(i) { const L = LAY[i]; L.ctx.setTransform(1, 0, 0, 1, 0, 0); L.ctx.globalAlpha = 1; L.ctx.filter = 'none'; L.ctx.globalCompositeOperation = 'source-over'; L.ctx.clearRect(0, 0, W, H); return L; }
+
+// draw fn() once into a scratch layer, then composite with one filter pass (filters on many small draws are very slow)
+function blurred(c, blur, alpha, fn, li = 4) {
+  if (blur < .4) { c.save(); c.globalAlpha *= alpha; fn(c); c.restore(); return; }
+  const L = layer(li); fn(L.ctx); c.save(); c.globalAlpha *= alpha; c.filter = `blur(${blur.toFixed(1)}px)`; c.drawImage(L, 0, 0); c.restore();
+}
+/* ---------- atmosphere ---------- */
+const GRAIN = [0, 1, 2, 3].map(k => { const g = mk(540, 960), d = g.ctx.createImageData(540, 960); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (rnd(i * 0.37 + k * 999) - .5) * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.ctx.putImageData(d, 0, 0); return g; });
+const PARTS = Array.from({ length: 70 }, (_, i) => ({ x: rnd(i + 1) * W, y: rnd(i + 50) * H, sp: 12 + rnd(i + 99) * 40, r: 1.5 + rnd(i + 7) * 5, ph: rnd(i + 3) * 6.28, d: rnd(i + 11) }));
+function glow(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+const PAL = { red: 'rgba(230,20,45,A)', deep: 'rgba(120,0,20,A)', gold: 'rgba(255,180,60,A)', blue: 'rgba(40,110,255,A)', purple: 'rgba(140,60,255,A)', white: 'rgba(255,255,255,A)', teal: 'rgba(20,180,170,A)' };
+function backdrop(c, t, a = PAL.red, b = PAL.deep, k = 1) {
+  c.fillStyle = '#040405'; c.fillRect(0, 0, W, H);
+  glow(c, 540 + Math.sin(t * .31) * 260, 520 + Math.cos(t * .23) * 180, 900, a, .32 * k);
+  glow(c, 540 - Math.sin(t * .27) * 300, 1500 + Math.sin(t * .19) * 160, 1000, b, .45 * k);
+}
+function particles(c, t, col = PAL.white, k = 1) {
+  for (const p of PARTS) {
+    const y = ((p.y - t * p.sp) % H + H) % H, x = p.x + Math.sin(t * .5 + p.ph) * 24;
+    const a = (.10 + .25 * p.d) * k * (.6 + .4 * Math.sin(t * 2 + p.ph));
+    glow(c, x, y, p.r * (2 + p.d * 4), col, a);
+  }
+}
+function finish(c, t) {
+  // vignette + grain
+  const g = c.createRadialGradient(540, 960, 500, 540, 960, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.62)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = .07; c.globalCompositeOperation = 'overlay'; c.drawImage(GRAIN[Math.floor(t * FPS) % 4], 0, 0, W, H); c.restore();
+}
+
+/* ---------- text: word by word, blur → sharp, RTL ---------- */
+const WREG = new Map(); // every word reveal, for sound sync
+const FONT = (s, w = 900) => `${w} ${s}px Alex`;
+function textFill(c, style, y, size) {
+  if (style === 'gold') { const g = c.createLinearGradient(0, y - size * .7, 0, y + size * .3); g.addColorStop(0, '#fff1b8'); g.addColorStop(.55, '#ffc84a'); g.addColorStop(1, '#c98a16'); return g; }
+  if (style === 'red') { const g = c.createLinearGradient(0, y - size * .7, 0, y + size * .3); g.addColorStop(0, '#ff6b7d'); g.addColorStop(.5, '#ff1f3d'); g.addColorStop(1, '#b0001c'); return g; }
+  const g = c.createLinearGradient(0, y - size * .75, 0, y + size * .3); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#f4f5f8'); g.addColorStop(1, '#a9adb8'); return g;
+}
+/* line: [[word, style]] style: w | red | gold | pill (red pill) | gpill (gold pill) | frame (glowing outline) */
+function words(c, t, line, o) {
+  let size = o.size || 90; const wt = o.weight || 900, st = o.stagger ?? .09, dur = o.dur || .5, maxW = o.maxW || 960;
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.direction = 'rtl';
+  let pad, sp, ws, total;
+  for (let k = 0; k < 2; k++) { // auto-fit: long lines shrink to the safe width
+    c.font = FONT(size, wt); pad = size * .38; sp = size * .27;
+    ws = line.map(([s, sty]) => { const m = c.measureText(s).width; return { s, sty, m, w: m + (/pill|frame/.test(sty) ? pad * 2 : 0) }; });
+    total = ws.reduce((a, b) => a + b.w, 0) + sp * (ws.length - 1);
+    if (total <= maxW) break; size *= maxW / total;
+  }
+  let x = o.x + total / 2;
+  ws.forEach((wd, i) => {
+    const cx = x - wd.w / 2; x -= wd.w + sp;
+    const t0 = o.t0 + i * st, p = E.out(P(t, t0, t0 + dur));
+    const key = wd.s + '@' + t0.toFixed(3); if (!WREG.has(key)) WREG.set(key, { word: wd.s, t: +t0.toFixed(3), sty: wd.sty, size: Math.round(size), i, n: ws.length });
+    const so = Math.min(st * .5, .07), q = o.tOut != null ? E.in2(P(t, o.tOut + i * so, o.tOut + i * so + .38)) : 0;
+    const a = p * (1 - q); if (a <= .002) return;
+    const blur = (1 - p) * 18 + q * 20, y = o.y + (1 - p) * 34 - q * 40;
+    c.save(); c.globalAlpha = a; if (blur > .4) c.filter = `blur(${blur.toFixed(1)}px)`;
+    if (/pill/.test(wd.sty)) {
+      const pw = wd.w * (.75 + .25 * p), ph = size * 1.32, gold = wd.sty === 'gpill';
+      c.save(); c.shadowColor = gold ? 'rgba(255,190,60,.8)' : 'rgba(255,30,60,.85)'; c.shadowBlur = 50;
+      const g = c.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
+      if (gold) { g.addColorStop(0, '#ffd56b'); g.addColorStop(1, '#d08b12'); } else { g.addColorStop(0, '#ff2a47'); g.addColorStop(1, '#a8001b'); }
+      c.fillStyle = g; rr(c, cx - pw / 2, y - size * .98, pw, ph, ph / 2); c.fill(); c.restore();
+      c.save(); c.globalAlpha = a * .5; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; rr(c, cx - pw / 2 + 2, y - size * .98 + 2, pw - 4, ph - 4, ph / 2); c.stroke(); c.restore();
+      c.fillStyle = gold ? '#1a1205' : '#fff'; c.fillText(wd.s, cx, y);
+    } else if (wd.sty === 'frame') {
+      const pw = wd.w, ph = size * 1.34;
+      c.save(); c.shadowColor = 'rgba(255,40,70,.9)'; c.shadowBlur = 30; c.strokeStyle = '#ff3150'; c.lineWidth = 4;
+      rr(c, cx - pw / 2, y - size * .99, pw, ph, 22); c.stroke(); c.restore();
+      c.fillStyle = textFill(c, 'w', y, size); c.fillText(wd.s, cx, y);
+    } else {
+      if (wd.sty === 'red' || wd.sty === 'gold') { c.shadowColor = wd.sty === 'red' ? 'rgba(255,30,60,.7)' : 'rgba(255,190,60,.6)'; c.shadowBlur = 34; }
+      else { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 24; c.shadowOffsetY = 6; }
+      c.fillStyle = textFill(c, wd.sty, y, size); c.fillText(wd.s, cx, y);
+    }
+    c.restore();
+  });
+  c.restore();
+}
+// small accent bar that sweeps under a headline
+function underline(c, t, x, y, w, t0, tOut, col = '#ff1f3d') {
+  const p = E.io(P(t, t0, t0 + .5)), q = tOut != null ? E.in2(P(t, tOut, tOut + .35)) : 0; if (p <= 0 || q >= 1) return;
+  c.save(); c.globalAlpha = 1 - q; c.shadowColor = col; c.shadowBlur = 20; c.fillStyle = col;
+  const ww = w * p; rr(c, x - ww / 2 + w * q * .5, y, ww * (1 - q), 8, 4); c.fill(); c.restore();
+}
+
+/* ---------- phone ---------- */
+const PH = { w: 640, h: 1310, bez: 15, r: 88 }, SC = { w: PH.w - 30, h: PH.h - 30, r: 74 }, SB = 58, PHR = 2;
+// the app's screen sits under a clean status bar (time / signal / battery), like a real phone
+const SCN = { x: PH.bez, y: PH.bez + SB, w: SC.w, h: SC.h - SB };
+const phoneCv = mk(PH.w * PHR, PH.h * PHR); phoneCv.R = PHR;
+function statusBar(c, dark) {
+  const col = dark ? '#fff' : '#111'; c.save(); c.fillStyle = col; c.strokeStyle = col; c.translate(PH.bez, PH.bez);
+  c.font = '600 25px Alex'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.direction = 'ltr'; c.fillText('9:41', 92, 38);
+  const x = SC.w - 150; // signal bars
+  for (let i = 0; i < 4; i++) { const hh = 7 + i * 4; rr(c, x + i * 8, 46 - hh, 5, hh, 1.5); c.fill(); }
+  c.lineWidth = 3.4; c.lineCap = 'round'; // wi-fi
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x + 58, 48, 6 + i * 6.5, -Math.PI * .75, -Math.PI * .25); c.stroke(); }
+  c.lineWidth = 2; c.globalAlpha = .45; rr(c, x + 82, 29, 44, 20, 6); c.stroke(); c.globalAlpha = 1; rr(c, x + 127.5, 35, 3, 8, 1.5); c.fill(); // battery
+  rr(c, x + 85, 32, 34, 14, 3.5); c.fill(); c.restore();
+}
+function phone(content, opts = {}) {
+  const c = phoneCv.ctx; c.setTransform(PHR, 0, 0, PHR, 0, 0); c.clearRect(0, 0, PH.w, PH.h); c.globalAlpha = 1; c.filter = 'none';
+  const g = c.createLinearGradient(0, 0, PH.w, PH.h);
+  g.addColorStop(0, '#5b5d64'); g.addColorStop(.18, '#1a1b1f'); g.addColorStop(.5, '#3c3e45'); g.addColorStop(.82, '#121316'); g.addColorStop(1, '#6a6c73');
+  c.fillStyle = g; rr(c, 0, 0, PH.w, PH.h, PH.r); c.fill();
+  c.fillStyle = '#030304'; rr(c, 5, 5, PH.w - 10, PH.h - 10, PH.r - 5); c.fill();
+  c.save(); rr(c, PH.bez, PH.bez, SC.w, SC.h, SC.r); c.clip();
+  c.fillStyle = '#000'; c.fillRect(PH.bez, PH.bez, SC.w, SC.h);
+  c.save(); c.translate(SCN.x, SCN.y); c.beginPath(); c.rect(0, 0, SCN.w, SCN.h); c.clip(); content(c, SCN.w, SCN.h); c.restore();
+  // status bar: continue the app's own top colour up to the glass edge
+  const row = c.getImageData(SCN.x * PHR, (SCN.y + 1) * PHR, SCN.w * PHR, 1).data; let r = 0, gg = 0, bb = 0, n = row.length / 4;
+  for (let i = 0; i < row.length; i += 4) { r += row[i]; gg += row[i + 1]; bb += row[i + 2]; } r /= n; gg /= n; bb /= n;
+  c.fillStyle = `rgb(${r | 0},${gg | 0},${bb | 0})`; c.fillRect(SCN.x, PH.bez, SCN.w, SB + .5);
+  statusBar(c, opts.dark ?? (r * .3 + gg * .59 + bb * .11) < 140);
+  c.restore();
+  // dynamic island
+  c.fillStyle = '#000'; rr(c, PH.w / 2 - 70, PH.bez + 16, 140, 38, 19); c.fill();
+  c.fillStyle = 'rgba(40,50,80,.6)'; c.beginPath(); c.arc(PH.w / 2 + 44, PH.bez + 35, 7, 0, 7); c.fill();
+  // glass sheen that slides with rotation
+  const sp = opts.sheen ?? .3; const sg = c.createLinearGradient(PH.w * (sp - .5), 0, PH.w * (sp + .2), PH.h * .6);
+  sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.07)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+  c.save(); rr(c, PH.bez, PH.bez, SC.w, SC.h, SC.r); c.clip(); c.fillStyle = sg; c.fillRect(0, 0, PH.w, PH.h); c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; rr(c, 1.5, 1.5, PH.w - 3, PH.h - 3, PH.r - 1); c.stroke();
+  return phoneCv;
+}
+// phone body (the metal band + side buttons) as depth slices behind the glass
+const EDGE = [0, 1, 2].map(k => {
+  const e = mk(PH.w + 16, PH.h); e.ctx.translate(8, 0); const tone = ['#17181c', '#2c2e34', '#6c6f78'][k];
+  const g = e.ctx.createLinearGradient(0, 0, 0, PH.h); g.addColorStop(0, tone); g.addColorStop(.5, k === 2 ? '#3a3c43' : tone); g.addColorStop(1, tone);
+  e.ctx.fillStyle = g; rr(e.ctx, 0, 0, PH.w, PH.h, PH.r); e.ctx.fill();
+  e.ctx.fillStyle = k === 2 ? '#5a5d66' : '#202227'; // buttons: action + volume (left), power (right)
+  rr(e.ctx, -6, 250, 10, 60, 4); e.ctx.fill(); rr(e.ctx, -6, 350, 10, 110, 4); e.ctx.fill(); rr(e.ctx, -6, 480, 10, 110, 4); e.ctx.fill(); rr(e.ctx, PH.w - 4, 390, 10, 170, 4); e.ctx.fill();
+  return e;
+});
+const DEPTH = 44;
+function phone3d(c, src, cx, cy, s, ry, rz = 0) {
+  if (Math.abs(Math.sin(ry)) > .02) for (let i = 8; i >= 1; i--) persp(c, EDGE[i > 6 ? 0 : i > 1 ? 1 : 2], cx, cy, s, ry, rz, 40, DEPTH * i / 8);
+  persp(c, src, cx, cy, s, ry, rz);
+}
+// perspective draw (rotation about the vertical axis) via vertical strips
+const PD = 2400;
+function persp(c, src, cx, cy, s, ry, rz = 0, N = 96, zo = 0) {
+  const R = src.R || 1, w = src.width / R, h = src.height / R, cs = Math.cos(ry), sn = Math.sin(ry);
+  c.save(); c.translate(cx, cy); c.rotate(rz);
+  const pr = u => { const x = (u - w / 2) * s, z = x * sn + zo * s * cs, f = PD / (PD + z); return [(x * cs - zo * s * sn) * f, f]; };
+  for (let i = 0; i < N; i++) {
+    const u0 = w * i / N, u1 = w * (i + 1) / N, [X0, f0] = pr(u0), [X1, f1] = pr(u1), hh = h * s * (f0 + f1) / 2;
+    const dw = X1 - X0; if (Math.abs(dw) < .01) continue;
+    c.drawImage(src, u0 * R, 0, (u1 - u0) * R, h * R, X0, -hh / 2, dw + Math.sign(dw) * .6, hh);
+  }
+  c.restore();
+}
+function perspPt(cx, cy, s, ry, rz, w, h, u, v) {
+  const x = (u - w / 2) * s, z = x * Math.sin(ry), f = PD / (PD + z), X = x * Math.cos(ry) * f, Y = (v - h / 2) * s * f;
+  return [cx + X * Math.cos(rz) - Y * Math.sin(rz), cy + X * Math.sin(rz) + Y * Math.cos(rz), s * f];
+}
+function phoneShadow(c, cx, cy, s, col = PAL.red, a = .5) { glow(c, cx, cy + 60 * s, 760 * s, col, a); }
+function ripple(c, x, y, t, t0, col = '255,255,255') {
+  const p = P(t, t0, t0 + .6); if (p <= 0 || p >= 1) return;
+  c.save(); c.strokeStyle = `rgba(${col},${(1 - p) * .9})`; c.lineWidth = 6 * (1 - p) + 1; c.beginPath(); c.arc(x, y, 20 + 90 * E.out(p), 0, 7); c.stroke();
+  c.fillStyle = `rgba(${col},${(1 - p) * .35})`; c.beginPath(); c.arc(x, y, 28 * (1 - p * .5), 0, 7); c.fill(); c.restore();
+}
+function flash(c, t, t0, d = .35, a = .55, col = '255,255,255') { const p = P(t, t0, t0 + d); if (p <= 0 || p >= 1) return; c.fillStyle = `rgba(${col},${a * (1 - E.out(p))})`; c.fillRect(0, 0, W, H); }
+function sweepImg(c, img, x, y, w, h, p) { // light sweep clipped to image alpha
+  const L = layer(3), k = L.ctx; k.drawImage(img, x, y, w, h);
+  k.globalCompositeOperation = 'source-atop'; const bx = x - w * .4 + p * w * 1.8;
+  const g = k.createLinearGradient(bx - 120, y, bx + 120, y + h * .25); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  k.fillStyle = g; k.fillRect(x, y, w, h); c.drawImage(L, 0, 0);
+}
+
+/* ======================= SCENES ======================= */
+const ICON = { cx: 540, cy: 790, w: 600 }; ICON.h = ICON.w * 778 / 827;
+
+const HOOK = [['تواصل', () => vf('v1', 5.0), CROP.v1, 'w'], ['شارك', () => IMG.profile, CROP.profile, 'w'], ['العب', () => IMG.ludo, CROP.shot, 'gold'], ['نافس', () => vf('v1', 44.0), CROP.v1, 'red']];
+function sHook(c, t) {
+  const i = HOOK.findIndex((h, j) => t >= T.hook[j] && (j === 3 || t < T.hook[j + 1]));
+  if (i >= 0 && t < T.hookL1) { // each word slams in over a glimpse of the app, blurred and dark
+    const [, src, crop] = HOOK[i], lt = t - T.hook[i], z = 1.15 + lt * .25;
+    c.save(); c.globalAlpha = .55; c.filter = 'blur(10px) brightness(.55) saturate(1.2)'; c.translate(540, 960); c.scale(z, z); c.translate(-540, -960); cover(c, src(), crop, W, H); c.restore();
+    flash(c, t, T.hook[i], .25, .35);
+  }
+  HOOK.forEach(([w, , , sty], j) => words(c, t, [[w, sty]], { x: 540, y: 1020, size: 210, t0: T.hook[j], tOut: j < 3 ? T.hook[j + 1] - .02 : T.hookL1 - .05, dur: .22 }));
+  words(c, t, [['كل', 'w'], ['ما', 'w'], ['تحبه...', 'w']], { x: 540, y: 880, size: 110, t0: T.hookL1, tOut: T.hookOut, stagger: .1 });
+  words(c, t, [['في', 'w'], ['مكان واحد', 'pill']], { x: 540, y: 1060, size: 110, t0: T.hookL2, tOut: T.hookOut, stagger: .16 });
+}
+function sIntro(c, t) {
+  backdrop(c, t, PAL.red, PAL.deep, P(t, 0, 6) * .9 + .1);
+  particles(c, t, PAL.white, P(t, .5, 3));
+  if (t < T.meet) { sHook(c, t); return; }
+  words(c, t, [['تعرّف', 'w'], ['على', 'w']], { x: 540, y: 380, size: 92, t0: T.meet, tOut: T.tagOut, stagger: .14 });
+  const drift = 1 + .06 * P(t, T.hit, T.morph[1]), mo = E.io(P(t, ...T.morph));
+  // 1. a red light traces the icon's rounded square
+  const lp = E.io(P(t, ...T.line)), lo = 1 - P(t, T.hit - .8, T.hit);
+  if (lp > 0 && lo > 0) {
+    const w = ICON.w * .93, h = ICON.h * .93, r = 140; const per = 2 * (w + h) - 8 * r + 2 * Math.PI * r;
+    c.save(); c.globalAlpha = lo; c.strokeStyle = '#ff2240'; c.lineWidth = 6; c.shadowColor = '#ff1a3a'; c.shadowBlur = 40;
+    c.setLineDash([per * lp, per]); c.lineDashOffset = -per * .1; rr(c, ICON.cx - w / 2, ICON.cy - h / 2, w, h, r); c.stroke();
+    // spark head
+    c.restore();
+    glow(c, ICON.cx, ICON.cy, 520, PAL.red, .25 * lp * lo);
+  }
+  // 2. icon resolves from blur
+  const ip = E.outE(P(t, ...T.icon));
+  if (ip > 0 && mo < 1) {
+    const s = (.9 + .1 * ip) * drift, w = ICON.w * s, h = ICON.h * s;
+    if (t >= T.hit) glow(c, ICON.cx, ICON.cy, 700, PAL.red, .5 * (1 - P(t, T.hit, T.hit + 1.2)) + .18);
+    c.save(); c.globalAlpha = ip * (1 - mo); if (ip < 1) c.filter = `blur(${(1 - ip) * 26}px)`;
+    if (t > T.hit && t < T.hit + 1.2) sweepImg(c, IMG.icon, ICON.cx - w / 2, ICON.cy - h / 2, w, h, P(t, T.hit, T.hit + 1.1));
+    else c.drawImage(IMG.icon, ICON.cx - w / 2, ICON.cy - h / 2, w, h);
+    c.restore();
+  }
+  // 3. wordmark + tagline
+  const wp = E.out(P(t, T.wordmark, T.wordmark + .7)), wq = E.in2(P(t, T.tagOut, T.tagOut + .4));
+  if (wp > 0 && wq < 1) {
+    const ww = 620, wh = ww * 215 / 1020;
+    c.save(); c.globalAlpha = wp * (1 - wq); c.filter = `blur(${(1 - wp) * 16 + wq * 18}px)`;
+    c.drawImage(IMG.wm, 540 - ww / 2, 1180 + (1 - wp) * 40 - wq * 40 - wh / 2, ww, wh); c.restore();
+  }
+  words(c, t, [['عالم', 'w'], ['واحد...', 'w']], { x: 540, y: 1460, size: 84, t0: T.tag1, tOut: T.tagOut, stagger: .14 });
+  words(c, t, [['تجارب', 'w'], ['بلا حدود', 'pill']], { x: 540, y: 1610, size: 84, t0: T.tag2, tOut: T.tagOut, stagger: .2 });
+  // 4. icon's rounded square becomes the phone screen
+  if (mo > 0) {
+    const s = drift; const a = { x: ICON.cx, y: ICON.cy, w: ICON.w * s * .93, h: ICON.h * s * .93, r: 130 };
+    const ph = phoneT(T.social[0]); const b = { x: ph.cx, y: ph.cy, w: SC.w * ph.s, h: SC.h * ph.s, r: SC.r * ph.s };
+    const x = lerp(a.x, b.x, mo), y = lerp(a.y, b.y, mo), w = lerp(a.w, b.w, mo), h = lerp(a.h, b.h, mo), r = lerp(a.r, b.r, mo);
+    glow(c, x, y, 800, PAL.red, .35);
+    c.save(); rr(c, x - w / 2, y - h / 2, w, h, r); c.clip();
+    c.fillStyle = '#000'; c.fillRect(x - w / 2, y - h / 2, w, h);
+    c.restore();
+    c.save(); rr(c, x - w / 2, y - h / 2, w, h, r); c.clip(); c.translate(x - w / 2, y - h / 2); c.globalAlpha = cl(mo * 1.6 - .2);
+    fit(c, vf('v1', 3.0), CROP.v1, w, h); c.restore();
+    c.save(); c.globalAlpha = 1 - cl(mo * 2.4); c.drawImage(IMG.icon, x - w / 2 / .93, y - h / 2 / .93, w / .93, h / .93); c.restore();
+    c.save(); c.strokeStyle = `rgba(255,40,70,${.8 * (1 - mo)})`; c.lineWidth = 4; c.shadowColor = '#ff1a3a'; c.shadowBlur = 30; rr(c, x - w / 2, y - h / 2, w, h, r); c.stroke(); c.restore();
+  }
+  flash(c, t, T.hit, .45, .5);
+}
+
+/* phone transform for the social scene: one slow continuous drift */
+function phoneT(t) {
+  const p = P(t, T.social[0], T.livePush[0]);
+  return { cx: 540, cy: 1135, s: .97 + .05 * E.sine(p), ry: lerp(0, -10, E.sine(p)) * D2R + 8 * D2R * E.out(P(t, T.social[0], T.social[0] + 1.6)) * (1 - p), rz: lerp(0, -1.5, p) * D2R };
+}
+function socialContent(t) {
+  return (c, w, h) => {
+    const sl = a => E.io(P(t, a - .15, a + .3));
+    const segs = [
+      [0, () => fit(c, vf('v1', 3.0 + (t - T.social[0]) * 1.45), CROP.v1, w, h)],
+      [T.explore, () => fit(c, vf('v1', 20.0 + (t - T.explore) * 3.6), CROP.v1, w, h)],
+      [T.profile, () => fit(c, IMG.profile, CROP.profile, w, h)],
+      [T.search, () => searchScreen(c, t, w, h)],
+      [T.fan, () => fit(c, IMG.homeDark, CROP.home, w, h)],
+    ];
+    for (let i = 0; i < segs.length; i++) {
+      const a = segs[i][0], nx = segs[i + 1]?.[0] ?? 1e9, pin = i === 0 ? 1 : sl(a), pout = sl(nx);
+      if (pin <= 0 || pout >= 1) continue;
+      c.save(); c.translate(-w * (1 - pin) + w * pout, 0); segs[i][1](); c.restore();
+    }
+  };
+}
+// search: the bar lights up, a caret blinks, then the people list fills in row by row
+const ROWS = [236, 629, 1023, 1416, 1810];
+function searchScreen(c, t, w, h) {
+  const m = fit(c, IMG.search, CROP.search, w, h), lt = t - T.search;
+  c.save(); c.fillStyle = '#ffffff'; c.fillRect(0, mp(m, 0, 228)[1], w, h); c.restore();
+  ROWS.forEach((y, i) => {
+    const p = E.out(P(t, T.rows + i * .16, T.rows + i * .16 + .45)); if (p <= 0) return;
+    const y1 = Math.min(y + 393, 2170), [, dy] = mp(m, 0, y);
+    c.save(); c.globalAlpha = p; c.drawImage(IMG.search, 0, y, 1080, y1 - y, m.dx, dy + (1 - p) * 40, 1080 * m.s, (y1 - y) * m.s); c.restore();
+  });
+  const [bx, by] = mp(m, 540, 38), gp = .5 + .5 * Math.sin(lt * 6);
+  c.save(); c.strokeStyle = `rgba(60,160,255,${.5 + .5 * gp * (1 - P(t, T.rows + .8, T.rows + 1.4))})`; c.lineWidth = 3; c.shadowColor = '#3ca0ff'; c.shadowBlur = 20;
+  rr(c, mp(m, 36, 4)[0], mp(m, 0, 4)[1], 1008 * m.s, 68 * m.s, 34 * m.s); c.stroke(); c.restore();
+  if (Math.floor(lt * 2.5) % 2 === 0 && t < T.rows + 1.2) { c.fillStyle = '#5fb4ff'; c.fillRect(mp(m, 912, 0)[0], by - 12, 2.5, 24); }
+  ripple(c, bx, by, t, T.search + .25, '90,170,255');
+}
+const RING = { u: 258, v: 225 }; // LIVE ring centre in ui-home-dark
+function ringScreen(t) { const ph = phoneT(t), [u, v] = mp(fitMap(CROP.home, SCN.w, SCN.h), RING.u, RING.v); return perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v); }
+
+function sSocial(c, t) {
+  const L = layer(0), k = L.ctx;
+  backdrop(k, t, PAL.red, PAL.deep); particles(k, t, PAL.white, .8);
+  const ph = phoneT(t), fanP = E.outE(P(t, T.fan, T.fan + 1.2));
+  // side phones fan out behind
+  if (fanP > 0) {
+    const side = [[-1, IMG.search, CROP.search], [1, IMG.profile, CROP.profile]];
+    for (const [d, img, crop] of side) {
+      const pc = phone((c2, w, h) => fit(c2, img, crop, w, h));
+      const S = layer(4); phone3d(S.ctx, pc, 540 + d * lerp(0, 380, fanP), ph.cy + 40, ph.s * .8, (d * -24 * D2R) + ph.ry * .5, d * 4 * D2R * fanP);
+      k.save(); k.globalAlpha = fanP; k.filter = 'blur(3px) brightness(.62)'; k.drawImage(S, 0, 0); k.restore();
+    }
+  }
+  phoneShadow(k, ph.cx, ph.cy, ph.s);
+  phone3d(k, phone(socialContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
+  // headline words: one big word per beat
+  const big = [['تصفّح', T.w1, T.w2], ['تفاعل', T.w2, T.w3], ['اكتشف', T.w3, T.wOut]];
+  big.forEach(([s, a, b], i) => words(k, t, [[s, i === 2 ? 'red' : 'w']], { x: 540, y: 330, size: 150, t0: a, tOut: b - .05, dur: .4 }));
+  underline(k, t, 540, 372, 220, T.w1, T.wOut);
+  words(k, t, [['انشر', 'w'], ['كل ما تحب', 'pill']], { x: 540, y: 250, size: 96, t0: T.prof1, tOut: T.profOut, stagger: .16 });
+  words(k, t, [['وشارك', 'w'], ['محتواك', 'red'], ['مع', 'w'], ['الجميع', 'w']], { x: 540, y: 390, size: 74, t0: T.prof2, tOut: T.profOut, stagger: .1 });
+  words(k, t, [['ابحث', 'w'], ['عن', 'w'], ['أصدقائك', 'w']], { x: 540, y: 250, size: 92, t0: T.srch1, tOut: T.srchOut, stagger: .12 });
+  words(k, t, [['وتابع', 'w'], ['من تحب', 'pill']], { x: 540, y: 395, size: 84, t0: T.srch2, tOut: T.srchOut, stagger: .16 });
+  // the profile clip plays full-screen between the phone shots
+  const cin = P(t, T.clip[0] - .12, T.clip[0] + .18), cout = P(t, T.clip[1] - .15, T.clip[1] + .15);
+  if (cin > 0 && cout < 1) {
+    const img = vf('v4', 1.0 + (t - T.clip[0]) * 1.15), pi = E.io(cin), po = E.io(cout);
+    k.save(); k.beginPath(); k.rect(W * (1 - pi), 0, W, H); k.clip();
+    if (po > 0) { k.translate(540, 960); k.scale(1 + po * .5, 1 + po * .5); k.translate(-540, -960); k.globalAlpha = 1 - po; }
+    k.fillStyle = '#000'; k.fillRect(0, 0, W, H); k.drawImage(img, 0, 0, W, H); k.restore();
+    words(k, t, [['صفحتك...', 'w'], ['بأسلوبك', 'pill']], { x: 540, y: 300, size: 100, t0: T.clipT, tOut: T.clip[1] - .3, stagger: .2 });
+    flash(k, t, T.clip[1], .3, .5);
+  }
+  // push into the LIVE ring
+  const zp = E.inE(P(t, ...T.livePush));
+  if (zp > 0) {
+    const [rx, ry] = ringScreen(t), kz = 1 + zp * 11;
+    c.save(); c.translate(lerp(rx, 540, zp), lerp(ry, 960, zp)); c.scale(kz, kz); c.translate(-rx, -ry);
+    if (zp > .05) c.filter = `blur(${zp * 6}px)`; c.drawImage(L, 0, 0); c.restore();
+  } else c.drawImage(L, 0, 0);
+}
+
+/* ---------- live ---------- */
+function liveT(t) { const p = P(t, T.live[0], T.padZoom[0]); return { cx: 540, cy: 1150, s: .98 + .05 * E.sine(p), ry: lerp(9, -8, E.sine(p)) * D2R, rz: lerp(1, -1, p) * D2R }; }
+const JOIN = { x: 234, y: 906 }, CARD1 = [38, 446, 1004, 548], PAD = { x: 916, y: 188 }, SPK = { x: 284, y: 1000, r: 108 };
+function liveContent(t) {
+  return (c, w, h) => {
+    const rp = E.io(P(t, ...T.room)), sw = E.io(P(t, T.roomSwipe - .15, T.roomSwipe + .3));
+    const m = fit(c, IMG.plat2, CROP.plat2, w, h);
+    if (rp > 0) { // the tapped card grows into the room
+      const [x0, y0] = mp(m, CARD1[0], CARD1[1]), w0 = CARD1[2] * m.s, h0 = CARD1[3] * m.s;
+      const x = lerp(x0, 0, rp), y = lerp(y0, 0, rp), ww = lerp(w0, w, rp), hh = lerp(h0, h, rp);
+      c.save(); rr(c, x, y, ww, hh, lerp(30, 0, rp)); c.clip(); c.globalAlpha = cl(rp * 3);
+      c.fillStyle = '#0b0b0d'; c.fillRect(x, y, ww, hh); c.translate(x, y); c.translate(-ww * sw, 0);
+      const m2 = fit(c, IMG.room2, CROP.room2, ww, hh);
+      if (rp >= 1) { // the speaker is talking
+        const [sx, sy] = mp(m2, SPK.x, SPK.y);
+        for (let k = 0; k < 3; k++) { const p = ((t - T.room[1]) * 1.2 + k / 3) % 1; c.strokeStyle = `rgba(255,200,70,${.7 * (1 - p)})`; c.lineWidth = 3; c.beginPath(); c.arc(sx, sy, SPK.r * m2.s * (1.15 + p * .9), 0, 7); c.stroke(); }
+      }
+      c.restore();
+    }
+    if (t < T.room[0]) { const [jx, jy] = mp(m, JOIN.x, JOIN.y); ripple(c, jx, jy, t, T.tap); }
+    if (sw > 0) { // swipe to a room with a game on
+      c.save(); c.translate(w * (1 - sw), 0); const m3 = fit(c, IMG.chair, CROP.shot, w, h);
+      const [px, py] = mp(m3, PAD.x, PAD.y), gp = P(t, T.pad, T.padTap);
+      if (gp > 0) { c.save(); c.strokeStyle = `rgba(255,200,80,${.9 * Math.sin(gp * Math.PI * 3) ** 2})`; c.lineWidth = 5; c.shadowColor = '#ffc04a'; c.shadowBlur = 25; c.beginPath(); c.arc(px, py, 44, 0, 7); c.stroke(); c.restore(); }
+      ripple(c, px, py, t, T.padTap, '255,210,110'); c.restore();
+    }
+  };
+}
+function sLive(c, t) {
+  const L = layer(1), k = L.ctx; const ph = liveT(t);
+  backdrop(k, t, PAL.red, 'rgba(255,90,30,A)', 1.1);
+  // pulse rings on the beat
+  for (let i = 0; i < 4; i++) { const p = ((t - T.live[0]) * .5 + i / 4) % 1; k.save(); k.strokeStyle = `rgba(255,50,70,${.35 * (1 - p)})`; k.lineWidth = 3; k.beginPath(); k.arc(540, 1150, 380 + p * 520, 0, 7); k.stroke(); k.restore(); }
+  particles(k, t, PAL.red, 1);
+  // floating hearts beside the phone during the room
+  if (t > T.room[0]) for (let i = 0; i < 14; i++) {
+    const p = ((t - T.room[0]) * .45 + rnd(i + 40)) % 1, x = 860 + rnd(i) * 160 + Math.sin(p * 9 + i) * 20, y = 1700 - p * 1100, a = Math.sin(p * Math.PI) * .9;
+    heart(k, x, y, 18 + rnd(i + 5) * 22, a, i % 3 ? '#ff2d55' : '#ffd166');
+  }
+  phoneShadow(k, ph.cx, ph.cy, ph.s, PAL.red, .55);
+  phone3d(k, phone(liveContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy, ph.s, ph.ry, ph.rz);
+  // LIVE badge
+  const bp = E.out(P(t, T.live[0] + .4, T.live[0] + .9)), bq = P(t, T.liveOut, T.liveOut + .3);
+  if (bp > 0 && bq < 1) { k.save(); k.globalAlpha = bp * (1 - bq); k.translate(540, 460); k.scale(.8 + .2 * bp, .8 + .2 * bp);
+    k.shadowColor = '#ff1f3d'; k.shadowBlur = 40; k.fillStyle = '#ff1f3d'; rr(k, -110, -42, 220, 84, 42); k.fill(); k.shadowBlur = 0;
+    k.fillStyle = '#fff'; k.beginPath(); k.arc(-62, 0, 11 + 3 * Math.sin(t * 8), 0, 7); k.fill(); k.font = FONT(46, 900); k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('LIVE', 18, 3); k.restore(); }
+  words(k, t, [['ادخل', 'w'], ['الأجواء...', 'red']], { x: 540, y: 300, size: 96, t0: T.liveT, tOut: T.liveOut, stagger: .16 });
+  words(k, t, [['وكن', 'w'], ['جزءاً', 'w'], ['من', 'w'], ['الحدث', 'pill']], { x: 540, y: 300, size: 84, t0: T.roomT, tOut: T.roomOut, stagger: .12 });
+  // circle reveal from the LIVE ring
+  const rv = P(t, T.live[0], T.livePush[1] + .2);
+  const zp = E.inE(P(t, ...T.padZoom));
+  c.save();
+  const zs = E.inE(P(t, ...T.livePush)), [rx0, ry0] = ringScreen(t), RC = [lerp(rx0, 540, zs), lerp(ry0, 960, zs)];
+  if (rv < 1) { const r = 60 + E.in2(rv) * 1500; c.beginPath(); c.arc(RC[0], RC[1], r, 0, 7); c.clip(); }
+  if (zp > 0) {
+    const [u, v] = mp(fitMap(CROP.shot, SCN.w, SCN.h), PAD.x, PAD.y);
+    const [px, py] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
+    const kz = 1 + zp * 9; c.translate(lerp(px, 540, zp), lerp(py, 960, zp)); c.scale(kz, kz); c.translate(-px, -py); c.filter = `blur(${zp * 5}px)`;
+  }
+  c.drawImage(L, 0, 0); c.restore();
+  if (rv < 1 && rv > 0) { const r = 60 + E.in2(rv) * 1500; c.save(); c.strokeStyle = `rgba(255,190,80,${1 - rv})`; c.lineWidth = 10; c.shadowColor = '#ffb030'; c.shadowBlur = 40; c.beginPath(); c.arc(RC[0], RC[1], r, 0, 7); c.stroke(); c.restore(); }
+  if (zp > 0) { c.fillStyle = `rgba(255,200,90,${E.in3(zp) * .9})`; c.fillRect(0, 0, W, H); }
+}
+function heart(c, x, y, s, a, col) {
+  if (a <= 0) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s / 20, s / 20); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 16;
+  c.beginPath(); c.moveTo(0, 6); c.bezierCurveTo(-14, -4, -10, -18, 0, -10); c.bezierCurveTo(10, -18, 14, -4, 0, 6); c.closePath(); c.fill(); c.restore();
+}
+
+/* ---------- games ---------- */
+// each game is drawn in its own image space with a camera: focus (fx,fy) placed at screen (540, sy), zoom k, roll r
+function cam(c, fx, fy, k, r = 0, sy = 1000, ox = 0) { c.translate(540 + ox, sy); c.rotate(r * D2R); c.scale(k, k); c.translate(-fx, -fy); }
+function die(c, x, y, s, face, rot) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
+  const g = c.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#efe3cc');
+  c.fillStyle = g; rr(c, -s / 2, -s / 2, s, s, s * .2); c.fill(); c.shadowColor = 'transparent';
+  const P6 = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  c.fillStyle = '#1c1410'; for (const [a, b] of P6[face]) { c.beginPath(); c.arc(a * s * .26, b * s * .26, s * .085, 0, 7); c.fill(); }
+  c.restore();
+}
+function chip(c, t, name, t0, t1, col = '#ffc84a') { // in-app game name, bottom centre
+  const p = E.out(P(t, t0 + .1, t0 + .45)), q = P(t, t1 - .2, t1); if (p <= 0 || q >= 1) return;
+  c.save(); c.globalAlpha = p * (1 - q); c.font = FONT(50, 700); const w = c.measureText(name).width + 90; c.translate(540, 1740 + (1 - p) * 30);
+  c.fillStyle = 'rgba(10,10,14,.72)'; rr(c, -w / 2, -46, w, 92, 46); c.fill(); c.strokeStyle = col; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 18; c.stroke();
+  c.shadowBlur = 0; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText(name, 0, 4); c.restore();
+}
+// every game is drawn at its native size into a screen canvas, then shown on the 3D phone
+const GSCR = mk(1080, 2400);
+// ludo: the die rolls in its own tray on the clean board and lands on a six
+function gameLudo(c, lt) {
+  c.drawImage(IMG.lClean, 0, 0);
+  const g = .5 + .5 * Math.sin(lt * 7); glow(c, 210, 690, 260, PAL.gold, .25 + .2 * g); // current player's home breathes
+  const rp = P(lt, .3, 1.05), land = lt >= 1.05, rolling = lt >= .3 && !land;
+  const face = land ? 6 : lt < .3 ? 2 : 1 + Math.floor(rnd(Math.floor(lt * 14)) * 6);
+  const hop = rolling ? Math.abs(Math.sin(rp * Math.PI * 3)) * 22 * (1 - rp) : 0;
+  const k = land ? 1 + .08 * Math.sin(Math.PI * P(lt, 1.05, 1.3)) : 1;
+  die(c, 540 + (rolling ? Math.sin(rp * 9) * 6 * (1 - rp) : 0), 1583 - hop, 70 * k, face, rolling ? rp * 7 * (1 - rp * .5) : 0);
+  if (land) glow(c, 540, 1583, 120, PAL.gold, .45 * (1 - P(lt, 1.05, 1.8)));
+}
+// jackaroo: the 8 of hearts is picked from the hand and played onto the centre pile, at the pile's size
+const JK = { from: [801, 1901, 246, 122], to: [424.5, 1155] };
+function gameJack(c, lt) {
+  c.drawImage(IMG.jClean, 0, 0);
+  const [x0, y0, w, h] = JK.from, cx0 = x0 + w / 2, cy0 = y0 + h / 2;
+  const sel = E.out(P(lt, .1, .35)), cp = E.io(P(lt, .4, 1.15)), lp = P(lt, 1.15, 1.6);
+  const x = lerp(cx0, JK.to[0], cp), y = lerp(cy0 - 26 * sel, JK.to[1], cp) - Math.sin(cp * Math.PI) * 120;
+  const sc = lerp(1 + .06 * sel, .52, cp) * (lp > 0 && lp < 1 ? 1 + .06 * Math.sin(lp * Math.PI) : 1), rot = lerp(0, -8, cp) * D2R;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc);
+  c.shadowColor = cp > 0 && cp < 1 ? 'rgba(0,0,0,.55)' : 'rgba(255,200,80,.8)'; c.shadowBlur = cp > 0 && cp < 1 ? 30 : 24 * sel * (1 - cp); c.shadowOffsetY = 14 * Math.sin(cp * Math.PI);
+  c.drawImage(IMG.jCard, -w / 2, -h / 2); c.restore();
+  if (lp > 0 && lp < 1) { c.save(); c.strokeStyle = `rgba(255,214,90,${.9 * (1 - lp)})`; c.lineWidth = 4 * (1 - lp) + 1; c.beginPath(); c.arc(JK.to[0], JK.to[1], 50 + 60 * E.out(lp), 0, 7); c.stroke(); c.restore(); glow(c, JK.to[0], JK.to[1], 140, PAL.gold, .4 * (1 - lp)); }
+}
+// carrom: a real shot on the clean board: aim, release, the striker hits the black coin, both slide apart
+const CAR = { s: [207.5, 1083.5, 26.5], k: [408, 1100, 21], hitT: .82, relT: .62 };
+CAR.n = (() => { const d = CAR.s[2] + CAR.k[2], dy = CAR.k[1] - CAR.s[1], dx = Math.sqrt(d * d - dy * dy); CAR.cx = CAR.k[0] - dx; return [dx / d, dy / d]; })();
+function disc(c, img, x, y, r, lift = 0) {
+  c.save(); c.shadowColor = 'rgba(40,20,0,.45)'; c.shadowBlur = 8 + lift * 10; c.shadowOffsetX = 3 + lift * 4; c.shadowOffsetY = 5 + lift * 6;
+  c.drawImage(img, x - img.width / 2, y - img.height / 2); c.restore();
+}
+function gameCarrom(c, lt) {
+  c.drawImage(IMG.cClean, 0, 0);
+  const [sx0, sy0] = CAR.s, [kx0, ky0] = CAR.k, [nx, ny] = CAR.n;
+  // striker
+  let sx = sx0, sy = sy0, vx = 0;
+  if (lt >= CAR.relT && lt < CAR.hitT) { const p = P(lt, CAR.relT, CAR.hitT); sx = lerp(sx0, CAR.cx, E.in2(p) * .35 + p * .65); vx = 1; }
+  else if (lt >= CAR.hitT) { const q = E.out(P(lt, CAR.hitT, CAR.hitT + .8)); sx = CAR.cx + 16 * q; sy = sy0 - 40 * q; }
+  // aim line: grows, breathes, then snaps back on release
+  if (lt < CAR.relT) {
+    const len = lerp(40, 112, E.out(P(lt, -.1, .35))) * (1 - E.in2(P(lt, .48, CAR.relT))) + 6 * Math.sin(lt * 12);
+    c.save(); c.shadowColor = 'rgba(255,240,200,.9)'; c.shadowBlur = 14; c.fillStyle = 'rgba(255,248,228,.95)'; rr(c, sx0 + 29, sy0 - 4, Math.max(0, len), 8, 4); c.fill(); c.restore();
+    const pulse = P(lt, 0, .5); c.save(); c.globalAlpha = .6 * (1 - pulse); c.strokeStyle = '#fff3c4'; c.lineWidth = 3; c.beginPath(); c.arc(sx0, sy0, 28 + 30 * pulse, 0, 7); c.stroke(); c.restore();
+  }
+  // coin
+  const kp = E.out(P(lt, CAR.hitT, CAR.hitT + 1.0)), kx = kx0 + nx * 62 * kp, ky = ky0 + ny * 62 * kp;
+  disc(c, IMG.cCoin, kx, ky, CAR.k[2]);
+  // speed trail while the striker flies
+  if (vx) for (let i = 4; i >= 1; i--) { c.save(); c.globalAlpha = .12 * (5 - i) / 4; c.drawImage(IMG.cStriker, sx - i * 22 - IMG.cStriker.width / 2, sy - IMG.cStriker.height / 2); c.restore(); }
+  disc(c, IMG.cStriker, sx, sy, CAR.s[2], vx ? .3 : 0);
+  // impact
+  const ip = P(lt, CAR.hitT, CAR.hitT + .35);
+  if (ip > 0 && ip < 1) {
+    const hx = CAR.cx + nx * CAR.s[2], hy = sy0 + ny * CAR.s[2];
+    glow(c, hx, hy, 90, PAL.white, .7 * (1 - ip));
+    c.save(); c.strokeStyle = `rgba(255,250,230,${.8 * (1 - ip)})`; c.lineWidth = 4 * (1 - ip) + 1; c.beginPath(); c.arc(hx, hy, 10 + 60 * E.out(ip), 0, 7); c.stroke(); c.restore();
+  }
+}
+function gamePool(c, lt) { c.drawImage(vf('v2', .1 + lt * 1.0), 0, 0, 1080, 2166); }
+// chess: the opening plays out on the clean board: 1.e4 e5 2.d4 exd4, with lifted pieces, move highlights and a capture
+const CH = { X0: 66, Y0: 299, SQ: 118.5 };
+const chC = (f, r) => [CH.X0 + (f + .5) * CH.SQ, CH.Y0 + (r + .5) * CH.SQ];
+const CHMOVES = [
+  { p: 'ch_wp_e2', f0: 4, r0: 6, f1: 4, r1: 4, t0: .12, t1: .5 },
+  { p: 'ch_bp_e7', f0: 4, r0: 1, f1: 4, r1: 3, t0: .6, t1: .98 },
+  { p: 'ch_wp_d2', f0: 3, r0: 6, f1: 3, r1: 4, t0: 1.06, t1: 1.42 },
+  { p: 'ch_bp_e7', f0: 4, r0: 3, f1: 3, r1: 4, t0: 1.5, t1: 1.86, cap: 'ch_wp_d2' },
+];
+function gameChess(c, lt) {
+  c.drawImage(IMG.chClean, 0, 0);
+  const pos = { ch_wp_e2: [4, 6], ch_bp_e7: [4, 1], ch_wp_d2: [3, 6] }; let last = null, moving = null, captured = 0;
+  for (const m of CHMOVES) {
+    if (lt >= m.t1) { pos[m.p] = [m.f1, m.r1]; last = m; if (m.cap) captured = P(lt, m.t1 - .06, m.t1 + .2); }
+    else if (lt >= m.t0) { moving = m; if (m.cap) captured = 0; }
+  }
+  const hl = moving || last;
+  if (hl) { // from / to squares glow like the app's last-move marker
+    const a = moving ? E.out(P(lt, moving.t0, moving.t0 + .15)) : 1;
+    c.fillStyle = `rgba(255,210,60,${.42 * a})`;
+    for (const [f, r] of [[hl.f0, hl.r0], [hl.f1, hl.r1]]) c.fillRect(CH.X0 + f * CH.SQ, CH.Y0 + r * CH.SQ, CH.SQ, CH.SQ);
+  }
+  const draw = (key, x, y, k = 1, lift = 0, a = 1) => {
+    const im = IMG[key]; c.save(); c.globalAlpha = a; c.translate(x, y - lift); c.scale(k, k);
+    if (lift > 0) { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 + lift * .6; c.shadowOffsetY = lift * .7 + 4; }
+    c.drawImage(im, -im.width / 2, -im.height / 2); c.restore();
+  };
+  for (const key in pos) {
+    if (moving && moving.p === key) continue;
+    const [x, y] = chC(...pos[key]);
+    if (last && last.cap === key && lt >= last.t1 - .06) { // captured: pops away
+      if (captured < 1) draw(key, x, y, 1 - .6 * E.in2(captured), 0, 1 - captured); continue;
+    }
+    if (moving && moving.cap === key && lt < moving.t1 - .06) { draw(key, x, y); continue; }
+    if (moving && moving.cap === key) continue;
+    draw(key, x, y);
+  }
+  if (moving) {
+    const p = P(lt, moving.t0, moving.t1), e = E.io(p), [xa, ya] = chC(moving.f0, moving.r0), [xb, yb] = chC(moving.f1, moving.r1);
+    const lift = Math.sin(p * Math.PI) * 34; draw(moving.p, lerp(xa, xb, e), lerp(ya, yb, e), 1 + .14 * Math.sin(p * Math.PI), lift);
+  }
+  if (last) { // landing ring
+    const q = P(lt, last.t1, last.t1 + .4), [x, y] = chC(last.f1, last.r1);
+    if (q > 0 && q < 1) { c.save(); c.strokeStyle = `rgba(255,214,90,${.9 * (1 - q)})`; c.lineWidth = 5 * (1 - q) + 1; c.beginPath(); c.arc(x, y, 30 + 50 * E.out(q), 0, 7); c.stroke(); c.restore(); }
+    if (last.cap && q > 0 && q < 1) glow(c, x, y, 150, PAL.gold, .55 * (1 - q));
+  }
+}
+function gameOhno(c, lt) { c.drawImage(vf('v3', 10.6 + lt), 0, 0, 1080, 2241); }
+function gameMafia(c, lt) {
+  c.drawImage(IMG.mafia, 0, 0);
+  const sx = lerp(200, 900, E.io(P(lt, 0, 2))); // a spotlight searching the players
+  c.globalCompositeOperation = 'overlay'; glow(c, sx, 1180, 300, PAL.white, .45); c.globalCompositeOperation = 'source-over';
+}
+const GAMES = [
+  { a: T.ludo, f: gameLudo, name: 'لودو', tint: PAL.gold, tr: 'none', crop: CROP.shot, foc: [540, 1150], cam: [1.18, 1.42, -16, -6] },
+  { a: T.jack, f: gameJack, name: 'جاكارو', tint: PAL.gold, tr: 'whipX', crop: CROP.shot, foc: [540, 1300], cam: [1.2, 1.4, 14, 5] },
+  { a: T.carrom, f: gameCarrom, name: 'الكيرم', tint: PAL.teal, tr: 'punch', crop: CROP.shot, foc: [470, 1110], cam: [1.3, 1.75, -14, -4] },
+  { a: T.pool, f: gamePool, name: 'البلياردو', tint: PAL.teal, tr: 'whipY', crop: [0, 0, 1080, 2166], foc: [540, 900], cam: [1.2, 1.45, 15, 4] },
+  { a: T.chess, f: gameChess, name: 'الشطرنج', tint: PAL.gold, tr: 'spin', crop: [0, 0, 1080, 1702], foc: [540, 900], cam: [1.25, 1.55, -14, -4] },
+  { a: T.ohno, f: gameOhno, name: 'أوه نو', tint: PAL.purple, tr: 'slices', crop: [0, 0, 1080, 2241], foc: [540, 1250], cam: [1.2, 1.4, 14, 4] },
+  { a: T.mafia, f: gameMafia, name: 'المافيا', tint: PAL.purple, tr: 'curtain', crop: CROP.shot, foc: [540, 1250], cam: [1.18, 1.38, -14, -4] },
+];
+// show a native-size screen canvas on the 3D phone, keeping a focus point steady on the frame
+function phoneShot(c, t, drawScreen, crop, foc, s, ryDeg, rz, tint, ty = 1000) {
+  backdrop(c, t, tint, PAL.deep, 1);
+  const g = GSCR.ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 2400); drawScreen(g);
+  const [u, v] = mp(fitMap(crop, SCN.w, SCN.h), foc[0], foc[1]), ry = ryDeg * D2R;
+  const [ox, oy] = perspPt(0, 0, s, ry, rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
+  const cx = 540 - ox, cy = ty - oy;
+  phoneShadow(c, cx, cy, s, tint, .55);
+  phone3d(c, phone((k, w, h) => fit(k, GSCR, crop, w, h), { sheen: .3 - ry }), cx, cy, s, ry, rz);
+}
+function drawGame(c, i, t) {
+  const g = GAMES[i], lt = t - g.a, p = E.io(P(lt, -.15, 2.1)), [s0, s1, r0, r1] = g.cam;
+  phoneShot(c, t, k => g.f(k, lt), g.crop, g.foc, lerp(s0, s1, p), lerp(r0, r1, p), (i % 2 ? 1 : -1) * lerp(1.5, 0, p) * D2R, g.tint);
+}
+function sGames(c, t) {
+  let i = GAMES.findIndex((g, j) => t >= g.a && (j === GAMES.length - 1 || t < GAMES[j + 1].a)); if (i < 0) i = 0;
+  const g = GAMES[i], lt = t - g.a, tw = .14; // transition half-width
+  const A = layer(0), B = layer(1);
+  drawGame(A.ctx, i, t);
+  const inP = P(t, g.a - tw, g.a + tw), prev = i > 0 && lt < tw ? i - 1 : -1;
+  if (prev >= 0) drawGame(B.ctx, prev, t);
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  if (prev < 0 || g.tr === 'none') c.drawImage(A, 0, 0);
+  else {
+    const p = E.io(inP);
+    const both = (fa, fb) => { c.save(); fb(); c.drawImage(B, 0, 0); c.restore(); c.save(); fa(); c.drawImage(A, 0, 0); c.restore(); };
+    if (g.tr === 'whipX') both(() => { c.translate(W * (1 - p), 0); c.filter = `blur(${Math.sin(p * Math.PI) * 18}px)`; }, () => { c.translate(-W * p, 0); c.filter = `blur(${Math.sin(p * Math.PI) * 18}px)`; });
+    if (g.tr === 'whipY') both(() => { c.translate(0, H * (1 - p)); c.filter = `blur(${Math.sin(p * Math.PI) * 18}px)`; }, () => { c.translate(0, -H * p); c.filter = `blur(${Math.sin(p * Math.PI) * 18}px)`; });
+    if (g.tr === 'punch') { if (p < .5) { c.save(); c.translate(540, 960); c.scale(1 + p * .8, 1 + p * .8); c.translate(-540, -960); c.filter = `blur(${p * 20}px)`; c.drawImage(B, 0, 0); c.restore(); } else c.drawImage(A, 0, 0); flash(c, t, g.a, .3, .8); }
+    if (g.tr === 'spin') { const ang = (p - 1) * 14 * D2R; if (p < .5) { c.save(); c.translate(540, 960); c.rotate(p * 14 * D2R); c.scale(1 + p * .3, 1 + p * .3); c.translate(-540, -960); c.filter = `blur(${p * 24}px)`; c.drawImage(B, 0, 0); c.restore(); } else { c.save(); c.translate(540, 960); c.rotate(ang); c.translate(-540, -960); c.filter = `blur(${(1 - p) * 24}px)`; c.drawImage(A, 0, 0); c.restore(); } }
+    if (g.tr === 'slices') { const n = 8; for (let s = 0; s < n; s++) { const y = s * H / n, d = (s % 2 ? 1 : -1), pp = E.io(P(inP, s * .04, .7 + s * .04)); c.save(); c.beginPath(); c.rect(0, y, W, H / n + 1); c.clip(); c.drawImage(B, d * W * pp, 0); c.drawImage(A, -d * W * (1 - pp), 0); c.restore(); } }
+    if (g.tr === 'curtain') { c.drawImage(p < .5 ? B : A, 0, 0); const cw = Math.sin(p * Math.PI) * W / 2; const cg = c.createLinearGradient(0, 0, cw, 0); cg.addColorStop(0, '#1a0630'); cg.addColorStop(1, '#4a1a80'); c.fillStyle = cg; c.fillRect(0, 0, cw, H); c.save(); c.translate(W, 0); c.scale(-1, 1); c.fillStyle = cg; c.fillRect(0, 0, cw, H); c.restore(); }
+  }
+  // grade: dark top/bottom for type, tinted bloom
+  const gt = c.createLinearGradient(0, 0, 0, 640); gt.addColorStop(0, 'rgba(0,0,0,.85)'); gt.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gt; c.fillRect(0, 0, W, 640);
+  const gb = c.createLinearGradient(0, H - 420, 0, H); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,.85)'); c.fillStyle = gb; c.fillRect(0, H - 420, W, 420);
+  c.save(); c.globalCompositeOperation = 'screen'; glow(c, 540, 960, 900, g.tint, .12); c.restore();
+  chip(c, t, g.name, g.a, (GAMES[i + 1]?.a ?? T.flash));
+  if (t >= T.flash) sFlash(c, t);
+  words(c, t, [['تحدَّ', 'gpill'], ['أصحابك', 'w']], { x: 540, y: 300, size: 110, t0: T.challenge + .05, tOut: T.challengeOut, stagger: .2 });
+  words(c, t, [['العب...', 'w'], ['نافس...', 'w'], ['وانتصر', 'gold']], { x: 540, y: 300, size: 92, t0: T.play, stagger: .66, tOut: T.playOut });
+  // beat flash on every cut
+  GAMES.forEach(g2 => { if (g2.a > T.games) flash(c, t, g2.a, .22, .18); });
+}
+const FLASHSEQ = [['lClean', 540, 1150], ['chClean', 540, 900], ['cClean', 540, 1150], ['jClean', 540, 1500], ['mafia', 540, 1200], ['chair', 540, 900], ['lClean', 300, 900], ['cClean', 540, 1250]];
+function sFlash(c, t) {
+  const lt = t - T.flash, i = Math.min(7, Math.floor(lt / .125)), [k, fx, fy] = FLASHSEQ[i], p = (lt % .125) / .125, img = IMG[k];
+  const crop = img.height < 2000 ? [0, 0, img.width, img.height] : CROP.shot;
+  phoneShot(c, t, g => g.drawImage(img, 0, 0), crop, [fx, fy], 1.55 + p * .2, (i % 2 ? 1 : -1) * (24 - p * 8), (i % 2 ? -3 : 3) * D2R, PAL.gold, 960);
+  c.fillStyle = `rgba(255,220,140,${.3 * (1 - p)})`; c.fillRect(0, 0, W, H);
+}
+
+/* ---------- leaderboard + community (one continuous phone) ---------- */
+function lbT(t) { const p = P(t, T.lb, T.moon[0]); const rise = E.outE(P(t, T.lb, T.lb + .9)); return { cx: 540, cy: 1150 + (1 - rise) * 900, s: .96 + .06 * E.sine(p), ry: lerp(-7, 7, E.sine(P(t, T.lb, T.flip[0]))) * D2R, rz: lerp(-1, 1, p) * D2R }; }
+function commContent(t) {
+  return (c, w, h) => {
+    if (t < T.flip[0] + .3) { fit(c, vf('v1', 40.0 + (t - T.lb) * 1.4), CROP.v1, w, h); return; }
+    const sl = (a) => E.io(P(t, a - .15, a + .25));
+    const segs = [[T.chats, () => vf('v1', 49.0 + (t - T.chats) * 1.3)], [T.plane, () => vf('v1', 55.0 + (t - T.plane) * 4)], [T.groups, () => vf('v1', 67.0 + (t - T.groups) * 2.2)], [T.theme, () => IMG.light]];
+    for (let i = 0; i < segs.length; i++) {
+      const [a, f] = segs[i], nx = segs[i + 1]?.[0] ?? 1e9; const pin = i === 0 ? 1 : sl(a), pout = sl(nx);
+      if (pin <= 0 || pout >= 1) continue;
+      c.save(); c.translate(-w * (1 - pin) + w * pout, 0); const img = f(); fit(c, img, img === IMG.light ? CROP.shot : CROP.v1, w, h); c.restore();
+    }
+    // theme wipe: dark mode floods out of the toggle
+    const wp = E.io(P(t, ...T.themeWipe));
+    if (wp > 0) { const [ox, oy] = mp(fitMap(CROP.shot, w, h), 504, 1732); c.save(); c.beginPath(); c.arc(ox, oy, wp * 1500, 0, 7); c.clip(); fit(c, IMG.dark, CROP.shot, w, h); c.restore(); }
+  };
+}
+const MOON = { x: 768, y: 1572 };
+function sCommunity(c, t) {
+  const L = layer(2), k = L.ctx; const ph = lbT(t);
+  const isLb = t < T.flip[0];
+  backdrop(k, t, isLb ? PAL.gold : PAL.blue, isLb ? 'rgba(160,90,0,A)' : PAL.deep, isLb ? .9 : 1);
+  if (isLb) { glow(k, 540, 900, 700, PAL.gold, .35); confetti(k, t - T.lb); } else particles(k, t, PAL.white, .8);
+  // phone with a 180° orbit swap at the flip
+  const fp = P(t, ...T.flip); let ry = ph.ry;
+  if (fp > 0 && fp < 1) ry = fp < .5 ? lerp(ph.ry, 90 * D2R, E.in2(fp * 2)) : lerp(-90 * D2R, ph.ry, E.out(fp * 2 - 1));
+  phoneShadow(k, ph.cx, ph.cy, ph.s, isLb ? PAL.gold : PAL.blue, .5);
+  const contentT = fp > 0 && fp < .5 ? T.flip[0] - .01 : t;
+  if (t >= T.chats && t < T.groups + 2) bubbles(k, t);
+  phone3d(k, phone(commContent(contentT), { sheen: .3 - ry }), ph.cx, ph.cy, ph.s, ry, ph.rz);
+  if (fp > 0 && fp < 1) { k.save(); k.globalAlpha = Math.sin(fp * Math.PI) * .5; k.globalCompositeOperation = 'screen'; glow(k, 540, 1150, 700, PAL.white, .4); k.restore(); }
+  words(k, t, [['من', 'w'], ['يتصدر', 'w'], ['القمة؟', 'gpill']], { x: 540, y: 300, size: 100, t0: T.top, tOut: T.topOut, stagger: .14 });
+  words(k, t, [['نافس', 'gold'], ['الجميع', 'w']], { x: 540, y: 250, size: 92, t0: T.compete, tOut: T.competeOut - .4, stagger: .14 });
+  words(k, t, [['واصنع', 'w'], ['مكانك', 'w'], ['في', 'w'], ['لوحة الصدارة', 'gpill']], { x: 540, y: 395, size: 66, t0: T.compete + .4, tOut: T.competeOut - .4, stagger: .1 });
+  words(k, t, [['مجتمع', 'w'], ['يجمعنا...', 'red']], { x: 540, y: 250, size: 92, t0: T.comm1, tOut: T.commOut, stagger: .16 });
+  words(k, t, [['وتحديات', 'w'], ['تقرّبنا', 'pill']], { x: 540, y: 400, size: 92, t0: T.comm2, tOut: T.commOut, stagger: .16 });
+  // push into the moon of the dark theme
+  const zp = E.inE(P(t, ...T.moon));
+  if (zp > 0) {
+    const [u, v] = mp(fitMap(CROP.shot, SCN.w, SCN.h), MOON.x, MOON.y);
+    const [mx, my] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, ph.rz, PH.w, PH.h, SCN.x + u, SCN.y + v);
+    const kz = 1 + zp * 16; c.save(); c.translate(lerp(mx, 540, zp), lerp(my, 960, zp)); c.scale(kz, kz); c.translate(-mx, -my); c.filter = `blur(${zp * 4}px)`; c.drawImage(L, 0, 0); c.restore();
+    c.fillStyle = `rgba(0,0,0,${E.in2(zp) * .75})`; c.fillRect(0, 0, W, H);
+  } else c.drawImage(L, 0, 0);
+  if (t < T.lb + .5) flash(c, t, T.lb, .5, .7, '255,220,140');
+}
+function confetti(c, lt) {
+  const cols = ['#ffd56b', '#ffb020', '#fff3c4', '#ff4d6d', '#c98a16'];
+  for (let i = 0; i < 90; i++) {
+    const t0 = rnd(i + 1) * 1.6, l = lt - t0; if (l < 0) continue;
+    const x = rnd(i + 2) * W + Math.sin(l * 2 + i) * 40, y = -40 + l * (220 + rnd(i + 3) * 260); if (y > H + 40) continue;
+    c.save(); c.translate(x, y); c.rotate(l * (2 + rnd(i) * 4) + i); c.scale(1, Math.cos(l * 5 + i)); c.fillStyle = cols[i % 5]; c.globalAlpha = .9; c.fillRect(-7, -12, 14, 24); c.restore();
+  }
+}
+function bubbles(c, t) {
+  const lt = t - T.chats;
+  [[150, 760, 0], [930, 980, .5], [130, 1350, 1.0], [950, 1560, 1.5], [170, 1700, 2.6]].forEach(([x, y, d], i) => {
+    const p = E.out(P(lt, d, d + .5)), q = P(t, T.groups + 1.2, T.groups + 1.8); if (p <= 0 || q >= 1) return;
+    c.save(); c.globalAlpha = p * (1 - q) * .95; c.translate(x, y - (lt - d) * 30); c.scale(.6 + .4 * p, .6 + .4 * p);
+    c.fillStyle = i % 2 ? 'rgba(37,99,235,.95)' : 'rgba(255,255,255,.95)'; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 20;
+    rr(c, -80, -44, 160, 88, 44); c.fill(); c.beginPath(); c.moveTo(i % 2 ? 40 : -40, 40); c.lineTo(i % 2 ? 70 : -70, 66); c.lineTo(i % 2 ? 10 : -10, 42); c.fill();
+    c.shadowBlur = 0; c.fillStyle = i % 2 ? '#fff' : '#2563eb'; for (let j = -1; j <= 1; j++) { c.beginPath(); c.arc(j * 32, 0, 9 + 3 * Math.max(0, Math.sin(lt * 8 - j)), 0, 7); c.fill(); }
+    c.restore();
+  });
+}
+
+/* ---------- coming soon ---------- */
+const SERV = [['الدعم والهدايا', 'gift'], ['حجز الفنادق', 'hotel'], ['خدمات التوصيل', 'delivery'], ['شحن الرصيد', 'topup'], ['الإيجار والبيع', 'key'], ['التسويق والخدمات التجارية', 'mega']];
+function icon(c, kind, s) {
+  c.save(); c.scale(s / 100, s / 100); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+  if (kind === 'gift') { rr(c, -40, -10, 80, 50, 6); c.moveTo(-46, -10); c.lineTo(46, -10); c.moveTo(0, -10); c.lineTo(0, 40); c.moveTo(0, -10); c.bezierCurveTo(-30, -40, -40, -14, 0, -10); c.moveTo(0, -10); c.bezierCurveTo(30, -40, 40, -14, 0, -10); }
+  if (kind === 'hotel') { c.moveTo(-44, 36); c.lineTo(-44, -30); c.moveTo(-44, 10); c.lineTo(44, 10); c.lineTo(44, 36); c.moveTo(-44, -2); c.lineTo(-10, -2); c.lineTo(-10, 10); c.moveTo(-10, -6); c.lineTo(34, -6); c.quadraticCurveTo(44, -6, 44, 4); c.lineTo(44, 10); c.moveTo(-26, -12); c.arc(-27, -12, 9, 0, 7); }
+  if (kind === 'delivery') { rr(c, -46, -30, 54, 46, 6); c.moveTo(8, -14); c.lineTo(30, -14); c.lineTo(46, 4); c.lineTo(46, 16); c.lineTo(8, 16); c.moveTo(-18, 30); c.arc(-24, 30, 8, 0, 7); c.moveTo(36, 30); c.arc(30, 30, 8, 0, 7); }
+  if (kind === 'topup') { rr(c, -28, -46, 56, 92, 12); c.moveTo(4, -26); c.lineTo(-10, 4); c.lineTo(8, 4); c.lineTo(-4, 30); }
+  if (kind === 'key') { c.moveTo(-40, 0); c.lineTo(0, -34); c.lineTo(40, 0); c.moveTo(-30, -6); c.lineTo(-30, 38); c.lineTo(30, 38); c.lineTo(30, -6); rr(c, -10, 12, 20, 26, 3); }
+  if (kind === 'mega') { c.moveTo(-40, -12); c.lineTo(-40, 14); c.lineTo(-20, 14); c.lineTo(26, 36); c.lineTo(26, -34); c.lineTo(-20, -12); c.closePath(); c.moveTo(-28, 14); c.lineTo(-20, 38); c.moveTo(38, -10); c.lineTo(48, -16); c.moveTo(40, 2); c.lineTo(50, 2); c.moveTo(38, 14); c.lineTo(48, 20); }
+  c.stroke(); c.restore();
+}
+function serviceCard(c, i, p, t) {
+  // p: 0 → far/deep, .35 → arrival (sharp, centred), 1 → flown past the camera
+  const z = p < .35 ? lerp(.35, 1, E.out(p / .35)) : lerp(1, 3.4, E.inE((p - .35) / .65));
+  const a = p < .35 ? E.out(p / .35) : 1 - E.in2((p - .35) / .65);
+  if (a <= 0) return;
+  const blur = p < .35 ? (1 - p / .35) * 14 : ((p - .35) / .65) * 22;
+  const [name, kind] = SERV[i], w = 820, h = 330, side = i % 2 ? 1 : -1;
+  blurred(c, blur > .5 ? blur : 0, a, c => {
+  c.save();
+  c.translate(540 + side * (z - 1) * 260, 1050 - (z - 1) * 140); c.scale(z, z); c.rotate(side * -2 * D2R);
+  const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, 'rgba(40,40,48,.82)'); g.addColorStop(1, 'rgba(12,12,16,.9)');
+  c.shadowColor = 'rgba(255,30,60,.45)'; c.shadowBlur = 60; c.fillStyle = g; rr(c, -w / 2, -h / 2, w, h, 46); c.fill(); c.shadowBlur = 0;
+  c.strokeStyle = 'rgba(255,60,90,.7)'; c.lineWidth = 3; rr(c, -w / 2, -h / 2, w, h, 46); c.stroke();
+  // icon tile (right side: RTL)
+  c.save(); c.translate(w / 2 - 140, 0); const ig = c.createLinearGradient(-90, -90, 90, 90); ig.addColorStop(0, '#ff2a47'); ig.addColorStop(1, '#7a0012');
+  c.fillStyle = ig; rr(c, -95, -95, 190, 190, 44); c.fill(); icon(c, kind, 150); c.restore();
+  c.direction = 'rtl'; c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = FONT(name.length > 16 ? 44 : 58, 900);
+  c.fillText(name, w / 2 - 270, 12);
+  // "قريباً" tag + lock: never presented as available
+  c.font = FONT(36, 700); const tw = c.measureText('قريباً').width + 90; c.fillStyle = 'rgba(255,200,80,.14)'; rr(c, -w / 2 + 40, -h / 2 + 36, tw, 64, 32); c.fill();
+  c.strokeStyle = '#ffc84a'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#ffd66b'; c.textAlign = 'center'; c.fillText('قريباً', -w / 2 + 40 + tw / 2 + 18, -h / 2 + 80);
+  c.strokeStyle = '#ffd66b'; c.lineWidth = 4; c.beginPath(); rr(c, -w / 2 + 62, -h / 2 + 66, 24, 18, 4); c.moveTo(-w / 2 + 67, -h / 2 + 66); c.arc(-w / 2 + 74, -h / 2 + 64, 7, Math.PI, 0); c.stroke();
+  // shimmer veil: still being built
+  const sx = ((t * .6 + i * .3) % 1) * (w + 400) - w / 2 - 200; const sg = c.createLinearGradient(sx - 120, 0, sx + 120, 0);
+  sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.10)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+  c.save(); rr(c, -w / 2, -h / 2, w, h, 46); c.clip(); c.fillStyle = sg; c.fillRect(-w / 2, -h / 2, w, h); c.restore();
+  c.restore(); });
+}
+function sSoon(c, t) {
+  const lt = t - T.soon;
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  // dark W pattern, slow push
+  const ap = E.sine(P(t, T.soon, T.soon + 1.4)) * .55; const z = 1.05 + .08 * P(t, T.soon, T.brand);
+  c.save(); c.globalAlpha = ap; c.translate(540, 960); c.scale(z, z); c.translate(-540, -960); cover(c, IMG.pattern, [0, 0, 941, 1672], W, H); c.restore();
+  // the moon light fades into a mystery glow
+  glow(c, 540, 960, 600, PAL.white, .5 * (1 - P(t, T.soon, T.soon + 1.2)));
+  glow(c, 540, 1050, 900, PAL.red, .22 + .06 * Math.sin(t * 2));
+  // haze
+  for (let i = 0; i < 5; i++) glow(c, (i * 260 + lt * 30) % 1400 - 160, 600 + i * 260, 420, 'rgba(120,120,140,A)', .06);
+  particles(c, t, PAL.white, .5);
+  soonPanel(c, t);
+  words(c, t, [['وتينو...', 'w']], { x: 540, y: 760, size: 92, t0: T.more1, tOut: T.soonOut, stagger: .1 });
+  words(c, t, [['والمزيد', 'w'], ['قادم', 'red']], { x: 540, y: 900, size: 92, t0: T.more2, tOut: T.soonOut, stagger: .18 });
+  const sp = E.outE(P(t, T.soonHit, T.soonHit + .6)), sq = E.in2(P(t, T.soonOut, T.soonOut + .5));
+  if (sp > 0 && sq < 1) {
+    glow(c, 540, 1200, 700, PAL.red, .55 * sp * (1 - sq));
+    c.save(); c.globalAlpha = sp * (1 - sq); c.translate(540, 1270); const s = (1.12 - .12 * sp) + .03 * P(t, T.soonHit, T.soonOut); c.scale(s, s);
+    if (sp < 1 || sq > 0) c.filter = `blur(${(1 - sp) * 20 + sq * 20}px)`;
+    c.font = FONT(250, 900); c.textAlign = 'center'; c.direction = 'rtl'; c.shadowColor = 'rgba(255,30,60,.9)'; c.shadowBlur = 70;
+    c.fillStyle = textFill(c, 'red', 0, 250); c.fillText('قريباً', 0, 0);
+    c.shadowBlur = 0; c.restore();
+    // light sweep across the word, clipped to the letters
+    if (t > T.soonHit + .4 && t < T.soonHit + 1.6) {
+      const L = layer(3), k = L.ctx, bx = lerp(150, 930, P(t, T.soonHit + .4, T.soonHit + 1.6));
+      k.translate(540, 1270); const s2 = (1.12 - .12 * sp) + .03 * P(t, T.soonHit, T.soonOut); k.scale(s2, s2);
+      k.font = FONT(250, 900); k.textAlign = 'center'; k.direction = 'rtl'; k.fillStyle = '#fff'; k.fillText('قريباً', 0, 0);
+      k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-in';
+      const g = k.createLinearGradient(bx - 110, 0, bx + 110, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      k.fillStyle = g; k.fillRect(0, 0, W, H); c.save(); c.globalAlpha = 1 - sq; c.drawImage(L, 0, 0); c.restore();
+    }
+  }
+  flash(c, t, T.soonHit, .4, .6, '255,60,80');
+  // red light streak wipes into the brand
+  const wp = P(t, T.brand - .35, T.brand + .1);
+  if (wp > 0) { const x = lerp(-200, 1280, E.io(wp)); glow(c, x, 960, 500, PAL.red, .9); c.save(); c.fillStyle = 'rgba(255,255,255,.9)'; c.shadowColor = '#ff1f3d'; c.shadowBlur = 50; c.fillRect(x - 6, 0, 12, H); c.restore(); }
+}
+
+// icons on the search screen that carry the app's own "قريباً" badge (right → left, as read in Arabic)
+const SVC = [[884, 'إعادة تعبئة الرصيد'], [752, 'التسوق والخدمات التجارية'], [620, 'البيع'], [487, 'حجز الفنادق'], [355, 'الإيجار'], [222, 'خدمات التوصيل']];
+const PANEL = { crop: [160, 86, 790, 142], k: 1000 / 790, cx: 540, cy: 930 };
+function soonPanel(c, t) {
+  const ap = E.out(P(t, T.panel, T.panel + .6)), aq = E.in2(P(t, T.panelOut, T.panelOut + .4)); if (ap <= 0 || aq >= 1) return;
+  const [sx, sy, sw, sh] = PANEL.crop, k = PANEL.k, w = sw * k, h = sh * k, x0 = PANEL.cx - w / 2, y0 = PANEL.cy - h / 2;
+  const ix = X => x0 + (X - sx) * k, iy = Y => y0 + (Y - sy) * k;
+  const act = Math.floor((t - T.svc) / T.svcGap), lp = ((t - T.svc) % T.svcGap) / T.svcGap;
+  blurred(c, (1 - ap) * 18 + aq * 20, ap * (1 - aq), c => {
+    c.save(); c.translate(0, (1 - ap) * 60 - aq * 60);
+    c.shadowColor = 'rgba(255,40,70,.45)'; c.shadowBlur = 60; c.fillStyle = '#fff'; rr(c, x0 - 24, y0 - 20, w + 48, h + 40, 40); c.fill(); c.shadowBlur = 0;
+    c.drawImage(IMG.search, sx, sy, sw, sh, x0, y0, w, h);
+    if (t >= T.svc && act < SVC.length) { // spotlight one service at a time
+      const X = ix(SVC[act][0]), Y = iy(141), R = 62 * k;
+      c.save(); c.beginPath(); rr(c, x0 - 24, y0 - 20, w + 48, h + 40, 40); c.moveTo(X + R, Y + 10); c.arc(X, Y + 10, R, 0, Math.PI * 2, true); c.fillStyle = 'rgba(8,8,12,.62)'; c.fill('evenodd'); c.restore();
+      const pop = 1 + .22 * E.out(P(lp, 0, .3)), r = 47 * k; c.save(); c.translate(X, Y); c.scale(pop, pop);
+      c.shadowColor = '#ff2d4d'; c.shadowBlur = 45; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.shadowBlur = 0;
+      c.save(); c.beginPath(); c.arc(0, 0, r, 0, 7); c.clip(); c.drawImage(IMG.search, SVC[act][0] - 47, 94, 94, 94, -r, -r, r * 2, r * 2); c.restore();
+      c.strokeStyle = '#ff2d4d'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r + 3, 0, 7); c.stroke(); c.restore();
+    }
+    c.restore();
+  });
+  if (t >= T.svc && act < SVC.length) {
+    const t0 = T.svc + act * T.svcGap;
+    words(c, t, [[SVC[act][1], 'w']], { x: 540, y: 1210, size: 80, t0, tOut: t0 + T.svcGap - .12, dur: .25, maxW: 900 });
+    words(c, t, [['قريباً', 'gpill']], { x: 540, y: 1350, size: 56, t0: t0 + .08, tOut: t0 + T.svcGap - .12, dur: .25 });
+  }
+  words(c, t, [['خدمات', 'w'], ['جديدة', 'w'], ['في', 'w'], ['الطريق', 'red']], { x: 540, y: 560, size: 84, t0: T.panel + .2, tOut: T.panelOut, stagger: .12 });
+}
+/* ---------- brand ---------- */
+function brandPhoneT(t) { const p = E.out(P(t, T.brand, T.appTap)); return { cx: 540, cy: 1000, s: .95 + .03 * p, ry: lerp(14, 0, p) * D2R, rz: 0 }; }
+const APP = { x: SCN.w / 2, y: SCN.h * .46, s: 200 };
+function homeContent(t) {
+  return (c, w, h) => {
+    cover(c, IMG.pattern, [0, 0, 941, 1672], w, h); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, w, h);
+    const tap = P(t, T.appTap, T.appTap + .25), sq = 1 - .1 * Math.sin(tap * Math.PI);
+    const op = P(t, ...T.appOpen); if (op > 0) return;
+    const s = APP.s * sq, ih = s * 778 / 827; glow(c, APP.x, APP.y, 260, PAL.red, .35 + .15 * Math.sin(t * 3));
+    c.drawImage(IMG.icon, APP.x - s / 2, APP.y - ih / 2, s, ih);
+    c.font = FONT(34, 700); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('Wateeno', APP.x, APP.y + ih / 2 + 52);
+  };
+}
+const END = { cx: 540, iconY: 700, iw: 520 };
+function sBrand(c, t) {
+  backdrop(c, t, PAL.red, PAL.deep, 1); particles(c, t, PAL.white, .7);
+  const ph = brandPhoneT(t), op = E.io(P(t, ...T.appOpen));
+  if (op < 1) {
+    const fade = E.sine(op); const s = ph.s * (1 + op * 1.2);
+    c.save(); c.globalAlpha = 1 - fade; phoneShadow(c, ph.cx, ph.cy, ph.s); phone3d(c, phone(homeContent(t), { sheen: .3 - ph.ry }), ph.cx, ph.cy + op * 200, s, ph.ry, 0); c.restore();
+    if (t < T.appOpen[0] + .05) { const [ax, ay] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, SCN.x + APP.x, SCN.y + APP.y); ripple(c, ax, ay, t, T.appTap); }
+  }
+  if (op > 0) { // the app icon leaves the phone and becomes the end logo (no drift once it lands)
+    const [ax, ay, sf] = perspPt(ph.cx, ph.cy, ph.s, ph.ry, 0, PH.w, PH.h, SCN.x + APP.x, SCN.y + APP.y);
+    const w = lerp(APP.s * sf, END.iw, op), x = lerp(ax, END.cx, op), y = lerp(ay, END.iconY, op), h = w * 778 / 827;
+    glow(c, x, y, 750, PAL.red, .45);
+    if (t > T.sweep2 && t < T.sweep2 + 1.2) sweepImg(c, IMG.icon, x - w / 2, y - h / 2, w, h, P(t, T.sweep2, T.sweep2 + 1.1));
+    else c.drawImage(IMG.icon, x - w / 2, y - h / 2, w, h);
+  }
+  const wp = E.out(P(t, T.wm2, T.wm2 + .7));
+  if (wp > 0) { const ww = 600, wh = ww * 215 / 1020; c.save(); c.globalAlpha = wp; if (wp < 1) c.filter = `blur(${(1 - wp) * 16}px)`; c.drawImage(IMG.wm, 540 - ww / 2, 1090 + (1 - wp) * 40 - wh / 2, ww, wh); c.restore(); }
+  words(c, t, [['وتينو...', 'red'], ['عالمك', 'w'], ['الاجتماعي', 'w']], { x: 540, y: 1340, size: 66, t0: T.end1, stagger: .14 });
+  words(c, t, [['في', 'w'], ['مكان', 'w'], ['واحد', 'w']], { x: 540, y: 1440, size: 66, t0: T.end1 + .45, stagger: .12 });
+  // CTA button
+  const cp = E.outE(P(t, T.cta, T.cta + .6));
+  if (cp > 0) {
+    c.save(); c.globalAlpha = cp; c.translate(540, 1620); const s = .9 + .1 * cp; c.scale(s, s);
+    c.shadowColor = 'rgba(255,30,60,.9)'; c.shadowBlur = 50 + 15 * Math.sin(t * 4); const g = c.createLinearGradient(-260, 0, 260, 0); g.addColorStop(0, '#ff2a47'); g.addColorStop(1, '#a8001b');
+    c.fillStyle = g; rr(c, -270, -66, 540, 132, 66); c.fill(); c.shadowBlur = 0; c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 2; rr(c, -266, -62, 532, 124, 62); c.stroke();
+    c.fillStyle = '#fff'; c.font = FONT(64, 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('اكتشفه الآن', 0, 6);
+    // sheen across the button
+    const bx = lerp(-400, 400, ((t - T.cta) * .45) % 1); const sg = c.createLinearGradient(bx - 80, 0, bx + 80, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.28)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    rr(c, -270, -66, 540, 132, 66); c.clip(); c.fillStyle = sg; c.fillRect(-270, -66, 540, 132); c.restore();
+  }
+  const sp = E.out(P(t, T.stores, T.stores + .6));
+  if (sp > 0) { c.save(); c.globalAlpha = sp * .85; c.font = FONT(36, 400); c.fillStyle = '#d9dbe2'; c.textAlign = 'center'; c.direction = 'rtl'; c.fillText('متوفر على Google Play و App Store', 540, 1790); c.restore(); }
+  flash(c, t, T.brand, .5, .6, '255,80,100');
+  flash(c, t, T.appOpen[1], .5, .35);
+}
+
+/* ======================= COMPOSITOR ======================= */
+function draw(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  // camera shake on the big hits
+  let sh = 0; for (const h of [...T.hook, T.hit, T.games, T.lb, T.soonHit, T.brand]) { const p = P(t, h, h + .35); if (p > 0 && p < 1) sh = Math.max(sh, (1 - p) * 10); }
+  ctx.save(); if (sh) ctx.translate(Math.sin(t * 91) * sh, Math.cos(t * 77) * sh);
+  if (t < T.social[0]) sIntro(ctx, t);
+  else if (t < T.live[0]) sSocial(ctx, t);
+  else if (t < T.livePush[1] + .2) { sSocial(ctx, t); sLive(ctx, t); }
+  else if (t < T.games) sLive(ctx, t);
+  else if (t < T.lb) sGames(ctx, t);
+  else if (t < T.soon) sCommunity(ctx, t);
+  else if (t < T.soon + .25) { sCommunity(ctx, Math.min(t, T.moon[1] - .001)); ctx.save(); ctx.globalAlpha = P(t, T.soon, T.soon + .25); sSoon(ctx, t); ctx.restore(); }
+  else if (t < T.brand) sSoon(ctx, t);
+  else { sBrand(ctx, t); if (t < T.brand + .15) { ctx.save(); ctx.globalAlpha = 1 - P(t, T.brand, T.brand + .15); sSoon(ctx, t); ctx.restore(); } }
+  ctx.restore();
+  if (t >= T.games && t < T.games + .3) flash(ctx, t, T.games, .3, .85, '255,220,150');
+  finish(ctx, t);
+}
+
+window.renderAt = async t => {
+  for (let pass = 0; pass < 3; pass++) {
+    MISSING.clear(); draw(t); if (!MISSING.size) return;
+    const ks = [...MISSING]; const ims = await Promise.all(ks.map(loadImg)); ks.forEach((k, i) => FC.set(k, ims[i]));
+    while (FC.size > 240) FC.delete(FC.keys().next().value);
+  }
+};
+
+/* events for sound sync (built from the same constants) */
+const EV = [];
+const ev = (name, t) => EV.push({ name, t });
+T.hook.forEach((h, i) => ev('hook' + i, h)); ev('hookL1', T.hookL1); ev('hookL2', T.hookL2 + .16); ev('hookOut', T.hookOut); ev('meet', T.meet);
+ev('line', T.line[0]); ev('iconIn', T.icon[0]); ev('hit', T.hit); ev('wordmark', T.wordmark); ev('tag1', T.tag1); ev('tag2', T.tag2); ev('tagOut', T.tagOut); ev('morph', T.morph[0]); ev('morphEnd', T.morph[1]);
+ev('w1', T.w1); ev('w2', T.w2); ev('w3', T.w3); ev('explore', T.explore); ev('clip', T.clip[0]); ev('clipT', T.clipT + .2); ev('clipOut', T.clip[1]);
+ev('prof1', T.prof1 + .16); ev('prof2', T.prof2 + .1); ev('search', T.search); ev('searchTap', T.search + .25); ev('rows', T.rows); ev('srch2', T.srch2 + .16);
+ev('fan', T.fan); ev('livePush', T.livePush[0]); ev('liveReveal', T.livePush[1]);
+ev('liveT', T.liveT + .16); ev('tap', T.tap); ev('room', T.room[0]); ev('roomT', T.roomT + .36); ev('roomSwipe', T.roomSwipe); ev('pad', T.pad); ev('padTap', T.padTap); ev('padZoom', T.padZoom[0]);
+ev('games', T.games); GAMES.forEach((g, i) => ev('game' + i, g.a));
+ev('dieRoll', T.ludo + .3); ev('dieLand', T.ludo + 1.05); ev('cardLift', T.jack + .4); ev('cardLand', T.jack + 1.15); ev('striker', T.carrom + CAR.relT); ev('coinHit', T.carrom + CAR.hitT);
+CHMOVES.forEach((m, i) => ev('chess' + (i + 1), T.chess + m.t1)); ev('play1', T.play); ev('play2', T.play + .66); ev('play3', T.play + 1.32);
+for (let i = 0; i < 8; i++) ev('flash' + i, T.flash + i * .125);
+ev('lb', T.lb); ev('top', T.top + .28); ev('compete', T.compete); ev('competeLine', T.compete + .7);
+ev('flip', T.flip[0]); ev('flipMid', (T.flip[0] + T.flip[1]) / 2); ev('chats', T.chats); ev('plane', T.plane); ev('groups', T.groups); ev('comm1', T.comm1 + .16); ev('comm2', T.comm2 + .16);
+ev('theme', T.theme); ev('themeWipe', T.themeWipe[0]); ev('moon', T.moon[0]); ev('soon', T.soon); ev('panel', T.panel);
+SVC.forEach((s, i) => ev('svc' + i, T.svc + i * T.svcGap)); ev('panelOut', T.panelOut);
+ev('more1', T.more1); ev('more2', T.more2 + .18); ev('soonHit', T.soonHit); ev('soonOut', T.soonOut); ev('brand', T.brand); ev('appTap', T.appTap); ev('appOpen', T.appOpen[0]); ev('appLand', T.appOpen[1]);
+ev('wm2', T.wm2); ev('end1', T.end1); ev('cta', T.cta); ev('stores', T.stores); ev('end', T.end);
+window.EVENTS = EV;
+// sample the whole timeline once to list every word reveal (each becomes a sound cue)
+window.wordEvents = () => { for (let t = 0; t < T.end; t += .1) { MISSING.clear(); draw(t); } return [...WREG.values()].sort((a, b) => a.t - b.t); };
+GAMES.forEach((g, i) => ev('chip' + i, g.a + .15)); ev('liveBadge', T.live[0] + .45);
+
+window.ready = (async () => {
+  const ks = Object.keys(FILES); const ims = await Promise.all(ks.map(k => loadImg(FILES[k]))); ks.forEach((k, i) => IMG[k] = ims[i]);
+  await Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 60px Alex`, 'وتينو Wateeno')));
+  await document.fonts.ready;
+  const q = new URLSearchParams(location.search); await window.renderAt(+(q.get('t') || 0));
+})();
+</script></body></html>
