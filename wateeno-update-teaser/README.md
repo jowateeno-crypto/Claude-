@@ -10,3 +10,12 @@
 - `project/r.js`: `node r.js fr 6 range 0 1` يصدّر الإطارات، ثم تُجمع مع الصوت بـ ffmpeg
 
 المتطلبات: `npm i playwright @fontsource/alexandria @fontsource/lalezar @fontsource/cairo @fontsource/rubik` و `pip install numpy scipy uharfbuzz fonttools brotli`
+
+## النسخة الثانية (v2)
+
+الفيديو: [`wateeno-teaser-v2.mp4`](./wateeno-teaser-v2.mp4) (20 ث). مثلث الشعار يسحب خيطًا من كلمة إلى كلمة والكاميرا تتبعه، وينتهي برسم إطار الشعار.
+
+- الخط: IBM Plex Sans Arabic
+- المؤثرات: Ihsan Free SFX Pack (CC0) فقط؛ فك الحزمة داخل `project-v2/pack` ثم شغّل `python3 load-sfx.py` ثم `python3 audio.py`
+- الصورة: `npm i playwright @fontsource/ibm-plex-sans-arabic` ثم `node r.js fr 8 range 0 1`
+- تغيير الجمل: عدّل `shape.py` وشغّله
