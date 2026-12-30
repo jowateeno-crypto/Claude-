@@ -172,7 +172,7 @@ def s_neon(c,t,f):                    # 5.0 - 6.95
     c.drawPaint(skia.Paint(Shader=wh))
     c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(BlendMode=skia.BlendMode.kPlus if hot<=0 else skia.BlendMode.kLighten))
     for b,a in((14,.55),(60,.75),(170,.9)):
-        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=a*(1-.5*p(T,6.3,6.9))*(1-hot)))
+        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=a*(1-.5*p(T,6.3,6.9))*(1-.72*hot)))
 def s_small(c,t):                     # 6.95 - 7.47
     c.clear(BLACK); z=lerp(300,232,out(p(t,6.93,7.25))); 
     c.save(); c.scale(1,1); shaded(c,z,540,960); c.restore()
