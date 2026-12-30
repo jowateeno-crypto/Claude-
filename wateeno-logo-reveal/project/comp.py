@@ -168,11 +168,11 @@ def img(d,f):
     return _c[k]
 def s_neon(c,t,f):                    # 5.0 - 6.95
     c.clear(BLACK); im=img('neon',f); T=f/FPS
-    hot=(1-p(T,5.4,5.75)); wh=skia.GradientShader.MakeRadial((520,960),560,[A(WHITE,.75*hot),A(0xFFBBBBBB,.28*hot),A(BLACK,0)],[0,.45,1])
+    hot=(1-p(T,5.4,5.75)); wh=skia.GradientShader.MakeRadial((520,960),560,[A(WHITE,.5*hot),A(0xFFBBBBBB,.24*hot),A(BLACK,0)],[0,.45,1])
     c.drawPaint(skia.Paint(Shader=wh))
-    c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(BlendMode=skia.BlendMode.kPlus if hot<=0 else skia.BlendMode.kScreen))
+    c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(BlendMode=skia.BlendMode.kPlus if hot<=0 else skia.BlendMode.kLighten))
     for b,a in((14,.55),(60,.75),(170,.9)):
-        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=a*(1-.5*p(T,6.3,6.9))*(1-.6*hot)))
+        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=a*(1-.5*p(T,6.3,6.9))*(1-hot)))
 def s_small(c,t):                     # 6.95 - 7.47
     c.clear(BLACK); z=lerp(300,232,out(p(t,6.93,7.25))); 
     c.save(); c.scale(1,1); shaded(c,z,540,960); c.restore()
@@ -266,10 +266,10 @@ def s_ball(c,t):                      # 12.97 - 13.98
         ch=skia.RuntimeEffectChildPtr(BALL.makeShader(skia.TileMode.kClamp,skia.TileMode.kClamp,skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)))
         pn=P(WHITE); pn.setShader(SPH.makeShader(fl(540,y,r,yaw,lit),skia.SpanRuntimeEffectChildPtr(ch,1))); c.drawCircle(540,y,r+2,pn)
 _box=None
-def s_bucket(c,t,f):                  # 13.98 - 15.95
+def s_phone(c,t,f):                  # 13.98 - 15.95
     global _box
     red=t>=14.97; c.clear(RED if red else LIGHT)
-    if t<15.95: c.drawImage(img('bucket',min(f,478)),0,0)
+    if t<15.95: c.drawImage(img('phone',min(f,478)),0,0)
     if _box is None:
         try:_box=json.load(open(HERE+'/frames/box.json'))
         except Exception:_box={}
@@ -300,7 +300,7 @@ def draw(c,t,f):
     elif t<11.97: s_pal(c,t)
     elif t<12.97: s_iri(c,t)
     elif t<13.98: s_ball(c,t)
-    elif t<16.13: s_bucket(c,t,f)
+    elif t<16.13: s_phone(c,t,f)
     else: s_end(c,t)
 CUTS=(2.0,4.44,4.985,6.97,7.47,7.97,8.47,8.97,9.47,10.48,11.97,12.97,13.98,14.97,16.13)
 def frame(f,sub=14):
