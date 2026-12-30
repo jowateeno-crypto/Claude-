@@ -61,67 +61,78 @@ PARTS=LOGO['W']
 extra={}
 
 if shot=='neon':      # 5.0s - 7.0s
-    S.cycles.samples=24; S.cycles.use_denoising=False; world((0,0,0,1)); S.cycles.max_bounces=2
+    S.cycles.samples=48; S.cycles.use_denoising=False; world((0,0,0,1)); S.cycles.max_bounces=2
     cam.data.lens=60; cam.location=(0,-4.9,0); Dp=.24
     root=empty('root')
     def glass(name):
-        m,N,K,o=mat(name); lw=N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.35
-        r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=srgb('4A0010'); r.color_ramp.elements[1].color=srgb('FF2A6A'); e2=r.color_ramp.elements.new(.45); e2.color=srgb('D80A2A')
-        K.new(lw.outputs[1],r.inputs[0]); e=N.new('ShaderNodeEmission'); K.new(r.outputs[0],e.inputs[0])
-        # vertical falloff
-        tc=N.new('ShaderNodeTexCoord'); sx=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Object'],sx.inputs[0])
-        mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-.5; mr.inputs[2].default_value=.5; mr.inputs[3].default_value=.35; mr.inputs[4].default_value=1.; K.new(sx.outputs[1],mr.inputs[0])
-        g=N.new('ShaderNodeValue'); mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; K.new(mr.outputs[0],mu.inputs[0]); K.new(g.outputs[0],mu.inputs[1]); K.new(mu.outputs[0],e.inputs[1])
-        tr=N.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(.75,.6,.65,1); ad=N.new('ShaderNodeAddShader'); K.new(tr.outputs[0],ad.inputs[0]); K.new(e.outputs[0],ad.inputs[1])
-        # white hot
-        we=N.new('ShaderNodeEmission'); wr=N.new('ShaderNodeValToRGB'); wr.color_ramp.elements[0].color=(1,1,1,1); wr.color_ramp.elements[1].color=srgb('B98A96'); wr.color_ramp.elements[1].position=.55
-        K.new(lw.outputs[1],wr.inputs[0]); K.new(wr.outputs[0],we.inputs[0]); h=N.new('ShaderNodeValue'); mx=N.new('ShaderNodeMixShader'); K.new(h.outputs[0],mx.inputs[0]); K.new(ad.outputs[0],mx.inputs[1]); K.new(we.outputs[0],mx.inputs[2]); K.new(mx.outputs[0],o.inputs[0])
-        return m,g.outputs[0],h.outputs[0]
-    piv={}
+        """dark translucent front, bright side walls, additive; 'h' cross-fades to the white-hot look"""
+        m,N,K,o=mat(name); tc=N.new('ShaderNodeTexCoord'); sn=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Normal'],sn.inputs[0]); az=N.new('ShaderNodeMath'); az.operation='ABSOLUTE'; K.new(sn.outputs[2],az.inputs[0])
+        sx=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Object'],sx.inputs[0])
+        def ramp(src,lo,hi,c0,c1):
+            mr=N.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHSTEP'; mr.inputs[1].default_value=lo; mr.inputs[2].default_value=hi; K.new(src,mr.inputs[0]); mx=N.new('ShaderNodeMixRGB'); mx.inputs[1].default_value=c0; mx.inputs[2].default_value=c1; K.new(mr.outputs[0],mx.inputs[0]); return mx.outputs[0]
+        front=ramp(sx.outputs[1],-.5,.5,srgb('A8003C'),srgb('FF0A30')); side=ramp(sx.outputs[1],-.5,.45,srgb('C00026'),srgb('FF1440'))
+        ef=N.new('ShaderNodeEmission'); K.new(front,ef.inputs[0]); es=N.new('ShaderNodeEmission'); K.new(side,es.inputs[0]); gf=N.new('ShaderNodeValue'); gs=N.new('ShaderNodeValue')
+        gm=N.new('ShaderNodeMapRange'); gm.inputs[1].default_value=-.5; gm.inputs[2].default_value=.5; gm.inputs[3].default_value=.35; gm.inputs[4].default_value=1.15; K.new(sx.outputs[1],gm.inputs[0]); mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; K.new(gm.outputs[0],mu.inputs[0]); K.new(gf.outputs[0],mu.inputs[1]); K.new(mu.outputs[0],ef.inputs[1]); K.new(gs.outputs[0],es.inputs[1])
+        em=N.new('ShaderNodeMixShader'); K.new(az.outputs[0],em.inputs[0]); K.new(es.outputs[0],em.inputs[1]); K.new(ef.outputs[0],em.inputs[2])
+        tr=N.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(.62,.42,.52,1); ad=N.new('ShaderNodeAddShader'); K.new(tr.outputs[0],ad.inputs[0]); K.new(em.outputs[0],ad.inputs[1])
+        # white hot: pure white face, side walls lit by a soft hot patch
+        gx=N.new('ShaderNodeMath'); gx.operation='ABSOLUTE'; K.new(sx.outputs[1],gx.inputs[0]); wside=ramp(gx.outputs[0],.03,.20,(1,1,1,1),srgb('B4929C')); we=N.new('ShaderNodeEmission'); wm=N.new('ShaderNodeMixRGB'); K.new(az.outputs[0],wm.inputs[0]); K.new(wside,wm.inputs[1]); wm.inputs[2].default_value=(1,1,1,1); K.new(wm.outputs[0],we.inputs[0])
+        h=N.new('ShaderNodeValue'); mx=N.new('ShaderNodeMixShader'); K.new(h.outputs[0],mx.inputs[0]); K.new(ad.outputs[0],mx.inputs[1]); K.new(we.outputs[0],mx.inputs[2]); K.new(mx.outputs[0],o.inputs[0])
+        return m,gf.outputs[0],gs.outputs[0],h.outputs[0]
+    def edgemat(name):
+        m,N,K,o=mat(name); tc=N.new('ShaderNodeTexCoord'); no=N.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=2.3; K.new(tc.outputs['Object'],no.inputs['Vector'])
+        q=N.new('ShaderNodeValToRGB'); R=q.color_ramp; R.elements[0].position=.36; R.elements[0].color=srgb('B23CFF'); R.elements[1].position=.66; R.elements[1].color=srgb('FF2A48'); x=R.elements.new(.5); x.color=srgb('FFB9CC'); K.new(no.outputs[0],q.inputs[0])
+        e=N.new('ShaderNodeEmission'); K.new(q.outputs[0],e.inputs[0]); K.new(e.outputs[0],o.inputs[0]); return m,e
     for n,r in PARTS.items():
-        o=solid(n,[r],Dp); w=wires(n+'w',r,Dp,.0032); m,g,h=glass(n); o.data.materials.append(m)
-        em,ee=emis(n+'e',srgb('FF7FA8'),1.); w.data.materials.append(em); e=empty(n+'p'); e.parent=root; o.parent=e; w.parent=e
+        o=solid(n,[r],Dp); w=wires(n+'w',r,Dp,.0019); m,gf,gs,h=glass(n); o.data.materials.append(m)
+        em,ee=edgemat(n+'e'); w.data.materials.append(em); e=empty(n+'p'); e.parent=root; o.parent=e; w.parent=e
+        d=dict(play=0,right=.0,mid=.06,left=.12)[n]
         for f in rng:
-            t=f/FPS; g.default_value=(1.7*(1-p(t,5.85,6.3))+.75)*lerp(1,.55,p(t,6.5,6.95)); g.keyframe_insert('default_value',frame=f)
-            h.default_value=(1-io(p(t,5.45,5.72))) if n=='play' else 0; h.keyframe_insert('default_value',frame=f)
-            ee.inputs[1].default_value=lerp(1.3,.8,p(t,6.4,6.95))*(1 if n=='play' else p(t,5.3,5.5)); ee.inputs[1].keyframe_insert('default_value',frame=f)
-            # hero triangle first, the rest slide in from the right / depth
-            d=dict(play=0,right=.0,mid=.06,left=.12)[n]; k=out(p(t,5.32+d,5.85+d),4)
-            if n=='play': c=Vector(((.03),0,-.015)); s=lerp(1.75,1,io(p(t,5.4,5.85))); e.scale=(s,)*3; e.location=(-c.x*(1-0)*0,0,0)
-            else: e.scale=(1 if t>5.3+d else 0,)*3; e.location=((1-k)*dict(left=.9,mid=1.1,right=1.5)[n],(1-k)*1.6,0)
+            t=f/FPS; born=1 if n=='play' else p(t,5.3+d,5.52+d); flash=p(t,5.9,5.99)*(1-io(p(t,6.08,6.5),2)); dim=lerp(1,.55,p(t,6.5,6.95))
+            gf.default_value=(.16+1.05*flash)*born*dim; gs.default_value=(.95+.5*flash)*lerp(1,.62,p(t,6.15,6.5))*born*dim; h.default_value=(1-io(p(t,5.52,5.78))) if n=='play' else 0
+            ee.inputs[1].default_value=(1.05+.8*flash)*dim*born
+            for v in(gf,gs,h,ee.inputs[1]): v.keyframe_insert('default_value',frame=f)
+            k=out(p(t,5.32+d,5.85+d),4)
+            if n=='play': s=lerp(1.75,1,io(p(t,5.4,5.85))); e.scale=(s,)*3
+            else: e.scale=(1 if t>5.3+d else 0,)*3; e.location=((1-k)*dict(left=.9,mid=1.1,right=1.3)[n],(1-k)*1.4,0)
             e.keyframe_insert('scale',frame=f); e.keyframe_insert('location',frame=f)
     for f in rng:
-        t=f/FPS
-        yaw=lerp(-2.6,-.72,out(p(t,4.95,5.35),3)); yaw=lerp(yaw,-.5,p(t,5.35,5.8)); yaw=lerp(yaw,0,io(p(t,5.75,6.3),3)); yaw+=.1*math.sin((t-6.3)*3)*p(t,6.3,6.5)*(1-p(t,6.7,6.95))
-        root.rotation_euler=(lerp(.32,0,io(p(t,5.6,6.3))),0,yaw); root.keyframe_insert('rotation_euler',frame=f)
-        s=lerp(.96,1.04,p(t,5,6.3))*1.32*lerp(1,.5,io(p(t,6.72,7.02),3)); root.scale=(s,)*3; root.keyframe_insert('scale',frame=f)
+        t=f/FPS; k=out(p(t,4.95,5.28),3)
+        yaw=lerp(-1.25,-.74,k); yaw=lerp(yaw,-.5,p(t,5.28,5.85)); yaw=lerp(yaw,-.10,io(p(t,5.88,6.12),3)); yaw=lerp(yaw,0,out(p(t,6.12,6.55),2))
+        root.rotation_euler=(lerp(.30,0,io(p(t,5.7,6.2))),lerp(-.35,0,k),yaw); root.location=(lerp(-.42,0,k),0,lerp(.55,0,k)); root.keyframe_insert('rotation_euler',frame=f); root.keyframe_insert('location',frame=f)
+        s=lerp(.98,1.04,p(t,5,6.3))*1.36*lerp(1,.5,io(p(t,6.74,7.02),3)); root.scale=(s,)*3; root.keyframe_insert('scale',frame=f)
 
 elif shot=='word':     # 9.5s - 10.5s
-    S.cycles.samples=32; S.cycles.use_denoising=False; world(srgb('DB0012')); S.cycles.max_bounces=12; S.cycles.transmission_bounces=12
-    cam.data.lens=60; cam.location=(0,-4.9,0); root=empty('root'); wr=empty('wr'); wr.parent=root; wr.location=(0,.9,0)
+    S.cycles.samples=56; S.cycles.use_denoising=False; world(srgb('DB0012')); S.cycles.max_bounces=12; S.cycles.transmission_bounces=12
+    cam.data.lens=60; cam.location=(0,-4.9,0); root=empty('root'); wr=empty('wr'); wr.parent=root; wr.location=(0,1.3,0)
     m,N,K,o=mat('white'); ge=N.new('ShaderNodeNewGeometry'); sx=N.new('ShaderNodeSeparateXYZ'); K.new(ge.outputs['Normal'],sx.inputs[0])
     ab=N.new('ShaderNodeMath'); ab.operation='ABSOLUTE'; K.new(sx.outputs[1],ab.inputs[0]); r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=srgb('A9A5A7'); r.color_ramp.elements[1].color=srgb('EFEDEE'); K.new(ab.outputs[0],r.inputs[0])
     e=N.new('ShaderNodeEmission'); K.new(r.outputs[0],e.inputs[0]); K.new(e.outputs[0],o.inputs[0])
     for i,l in enumerate(LOGO['word']):
-        q=solid('l%d'%i,l,.34,3.7); q.data.materials.append(m); q.parent=wr
+        q=solid('l%d'%i,l,.62,6.2); q.data.materials.append(m); q.parent=wr
     g,N,K,o=mat('gl'); rf=N.new('ShaderNodeBsdfRefraction'); rf.inputs['Color'].default_value=(1,.93,.94,1); rf.inputs['Roughness'].default_value=0; rf.inputs['IOR'].default_value=1.22
     # front/back faces refract, side walls are a simple tinted pane (avoids black total internal reflection)
     tc=N.new('ShaderNodeTexCoord'); sz=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Normal'],sz.inputs[0]); az=N.new('ShaderNodeMath'); az.operation='ABSOLUTE'; K.new(sz.outputs[2],az.inputs[0])
-    tr=N.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(.86,.72,.74,1); em=N.new('ShaderNodeEmission'); em.inputs[0].default_value=srgb('FF6674'); em.inputs[1].default_value=.16; ad=N.new('ShaderNodeAddShader'); K.new(tr.outputs[0],ad.inputs[0]); K.new(em.outputs[0],ad.inputs[1])
+    tr=N.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(.97,.90,.91,1); em=N.new('ShaderNodeEmission'); em.inputs[0].default_value=srgb('FF6674'); em.inputs[1].default_value=.035; ad=N.new('ShaderNodeAddShader'); K.new(tr.outputs[0],ad.inputs[0]); K.new(em.outputs[0],ad.inputs[1])
     mx=N.new('ShaderNodeMixShader'); K.new(az.outputs[0],mx.inputs[0]); K.new(ad.outputs[0],mx.inputs[1]); K.new(rf.outputs[0],mx.inputs[2]); K.new(mx.outputs[0],o.inputs[0])
-    we,_=emis('we',srgb('FFD9DE'),1.)
+    we,N,K,o=mat('we'); tc=N.new('ShaderNodeTexCoord'); no=N.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=2.6; K.new(tc.outputs['Object'],no.inputs['Vector']); q=N.new('ShaderNodeValToRGB'); q.color_ramp.elements[0].position=.40; q.color_ramp.elements[0].color=srgb('FF5068'); q.color_ramp.elements[1].position=.56; q.color_ramp.elements[1].color=(1,1,1,1); K.new(no.outputs[0],q.inputs[0]); e=N.new('ShaderNodeEmission'); K.new(q.outputs[0],e.inputs[0]); K.new(e.outputs[0],o.inputs[0])
     gw=empty('gw'); gw.parent=root
     for n,r in PARTS.items():
-        a=solid(n,[r],.26); a.data.materials.append(g); a.parent=gw; b=wires(n+'w',r,.26,.0032); b.data.materials.append(we); b.parent=gw
+        a=solid(n,[r],.26); a.data.materials.append(g); a.parent=gw; b=wires(n+'w',r,.26,.0014); b.data.materials.append(we); b.parent=gw
     for f in rng:
-        t=f/FPS; k=out(p(t,9.42,9.8),4); wr.location=(lerp(3.4,.55,k)-lerp(0,1.0,p(t,9.7,10.5)),.9,0); wr.keyframe_insert('location',frame=f)
-        gw.scale=(lerp(.9,1.36,out(p(t,9.42,9.72))),)*3; gw.keyframe_insert('scale',frame=f)
+        t=f/FPS; k=out(p(t,9.42,9.8),4); wr.location=(lerp(5.2,1.75,k)-lerp(0,1.45,p(t,9.6,10.5)),1.3,0); wr.keyframe_insert('location',frame=f); wr.rotation_euler=(0,0,lerp(.55,.10,k)-.22*p(t,9.7,10.4)); wr.keyframe_insert('rotation_euler',frame=f)
+        gw.scale=(lerp(1.0,1.6,out(p(t,9.42,9.72))),)*3; gw.keyframe_insert('scale',frame=f)
         gw.rotation_euler=(0,0,lerp(-.7,.14,out(p(t,9.42,9.85)))-.2*p(t,9.85,10.3)); gw.keyframe_insert('rotation_euler',frame=f)
         root.rotation_euler=(0,0,1.75*inn(p(t,10.17,10.53),3)); root.keyframe_insert('rotation_euler',frame=f)
 
 else:                  # phone 14.0s - 15.9s : the app, with reactions bursting out of it
-    S.cycles.samples=24; S.cycles.adaptive_threshold=.04; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.film_transparent=True
+    S.render.motion_blur_shutter=.32; S.cycles.samples=28; S.cycles.adaptive_threshold=.04; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.film_transparent=True
     S.render.image_settings.color_mode='RGBA'; world((1,1,1,1),.42)
+    # studio environment: dark floor, bright horizon strips -> readable reflections in metal and glass
+    N=S.world.node_tree.nodes; K=S.world.node_tree.links; bg=[n for n in N if n.type=='BACKGROUND'][0]; tc=N.new('ShaderNodeTexCoord'); sx=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Generated'],sx.inputs[0])
+    q=N.new('ShaderNodeValToRGB'); R=q.color_ramp; R.elements[0].position=.0; R.elements[0].color=(.18,.18,.18,1); R.elements[1].position=1.; R.elements[1].color=(1.1,1.1,1.1,1)
+    for pos,v in((.48,.35),(.55,1.5),(.62,1.5),(.70,.45)): x=R.elements.new(pos); x.color=(v,v,v,1)
+    mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; K.new(sx.outputs[2],mr.inputs[0]); K.new(mr.outputs[0],q.inputs[0]); K.new(q.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=.55
     cam.data.lens=70; cam.location=(0,-9.2,1.05); cam.rotation_euler=(math.pi/2-.115,0,0)
     def light(loc,size,pw):
         l=D.lights.new('l','AREA'); l.size=size; l.energy=pw; o=D.objects.new('l',l); C.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.2))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
@@ -147,6 +158,9 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
     PW,PH,DP=1.36,2.78,.17
     puffy('frame',[rrect(PW,PH,.21)],DP,.035,STEEL,spin); puffy('bk',[rrect(PW-.05,PH-.05,.19)],.02,.006,BACK,spin,DP/2+.004); puffy('fr',[rrect(PW-.035,PH-.035,.195)],.02,.006,BLK,spin,-DP/2-.004)
     puffy('bl',[[(-v[0]*.55,v[1]*.55) for v in r] for r in PARTS.values()],.02,.004,WHT,spin,DP/2+.016)
+    puffy('cam',[rrect(.56,.56,.16,cx=-PW/2+.36,cy=-PH/2+.36)],.09,.03,BLK,spin,DP/2+.03)
+    LENS=pbr('lens','050507',.05,0,1.)
+    for cx,cy in((-.12,-.12),(-.12,.12),(.12,0)): puffy('ln',[[( -PW/2+.36+cx+.095*math.cos(a),-PH/2+.36+cy+.095*math.sin(a)) for a in [i*math.pi/20 for i in range(40)]]],.06,.02,LENS,spin,DP/2+.08)
     puffy('key',[rrect(.03,.34,.014,cx=PW/2+.006,cy=-.35)],.06,.01,STEEL,spin)
     SW,SH=PW-.11,PH-.11; sr=rrect(SW,SH,.16); me=D.meshes.new('scr'); me.from_pydata([(x,-DP/2-.0165,z) for x,z in sr],[],[tuple(range(len(sr)))]); uv=me.uv_layers.new(name='u')
     for l in me.loops: x,z=sr[l.vertex_index]; uv.data[l.index].uv=(x/SW+.5,z/SH+.5)
@@ -188,20 +202,30 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
     random.seed(7); ks=[]
     for i,(x,y,z,r,kd) in enumerate(B):
         e=empty('b%d'%i); e.parent=pc; badge(kd,e); ks.append((e,Vector((x,y,z)),r,random.random(),random.uniform(-1,1)))
+    wave=[]; kinds=['heart','chat','like','note','voice','follow']
+    for i in range(30):
+        e=empty('w%d'%i); e.parent=pc; badge(kinds[i%6],e); wave.append((e,i*2.39996+random.uniform(-.2,.2),random.uniform(.15,.30),random.random(),random.uniform(-1,1),15.38+.3*(i/30)))
     for f in rng:
         t=f/FPS; hop=lambda t0,A,T: A*math.sin(math.pi*p(t,t0,t0+T)) if t0<t<t0+T else 0
-        fly=inn(p(t,15.42,15.8),2)
+        go=p(t,15.36,15.92)
         for x,pos,r,rn,rs in ks:
             t0=14.10+rn*.22; k=back(p(t,t0,t0+.36),1.7); q=Vector((pos.x*lerp(.15,1,k),lerp(.35,pos.y,p(k,0,.8)),lerp(.2,1,k)*pos.z))
-            b2=hop(15.0+rn*.06,.17,.36); q*=1+b2; q.z+=.035*math.sin(t*4+rn*6)+fly*(4.2+rn*1.8); q.x+=fly*rs*.5
-            x.location=q; x.scale=(max(.0001,r*k),)*3; x.rotation_euler=(.14*math.sin(t*3+rn*9)+fly*rs*2,.16*rs+.1*math.sin(t*3.4+rn*5)+fly*rs*1.5,-.32*pos.x+(1-min(k,1))*rs*3+.15*math.sin(t*2.6+rn*4))
+            q*=1+hop(15.0+rn*.06,.17,.36); q.z+=.035*math.sin(t*4+rn*6)
+            # SHARE: short anticipation, then everything radiates out of the phone and past the camera
+            pull=.22*math.sin(math.pi*p(t,15.30,15.44)); q*=1-pull; sp=inn(go,2)*(1+rn*.5); dr=Vector((pos.x,0,pos.z)).normalized()
+            q+=dr*3.6*sp; q.y-=3.0*sp*(.4+rn)
+            x.location=q; x.scale=(max(.0001,r*k*(1+.5*sp)),)*3; x.rotation_euler=(.14*math.sin(t*3+rn*9)+sp*rs*.35,.16*rs+.1*math.sin(t*3.4+rn*5)+sp*rs*.3,-.32*pos.x+(1-min(k,1))*rs*3+.15*math.sin(t*2.6+rn*4))
             for a in('location','scale','rotation_euler'): x.keyframe_insert(a,frame=f)
-        s=1.02*lerp(.5,1,back(p(t,13.97,14.22)))*lerp(1,1.17,back(p(t,14.95,15.18),1.2)); fall=inn(p(t,15.45,15.88),2)
-        root.scale=(s,)*3; root.keyframe_insert('scale',frame=f)
+        for x,ang,r,rn,rs,t0 in wave:
+            g=p(t,t0,t0+.62); e=out(g,2); q=Vector((math.cos(ang)*4.3*e,-.5-3.2*g*rn,math.sin(ang)*5.2*e)); on=1 if g>0 else 0
+            x.location=q; x.scale=(max(.0001,r*on*back(p(g,0,.35),1.5)),)*3; x.rotation_euler=(rs*g*.5,rs*.4+rs*g*.4,-.25*math.cos(ang)); 
+            for a in('location','scale','rotation_euler'): x.keyframe_insert(a,frame=f)
+        beat=.06*math.sin(math.pi*p(t,15.32,15.42)); bye=inn(p(t,15.66,15.92),3)
+        s=1.02*lerp(.5,1,back(p(t,13.97,14.22)))*lerp(1,1.17,back(p(t,14.95,15.18),1.2))
+        root.scale=(s,)*3; root.keyframe_insert('scale',frame=f); sc=(1-beat+.08*math.sin(math.pi*p(t,15.42,15.62)))*(1-bye); spin.scale=(max(.0001,sc),)*3; spin.keyframe_insert('scale',frame=f)
         yaw=lerp(-2*math.pi-.5,-.30,out(p(t,13.97,14.6),4))+.14*p(t,14.6,15); yaw=lerp(yaw,0,p(t,14.95,15.1))
-        spin.rotation_euler=(.35*fall,-.09*io(p(t,15.18,15.42))-.55*fall,yaw+.8*fall); spin.keyframe_insert('rotation_euler',frame=f)
-        spin.location=(.25*fall,0,-5.2*fall); spin.keyframe_insert('location',frame=f)
-        G.default_value=p(t,15.32,15.42); G.keyframe_insert('default_value',frame=f)
+        spin.rotation_euler=(0,-.06*io(p(t,15.15,15.35))*(1-p(t,15.4,15.55)),yaw+2.6*bye); spin.keyframe_insert('rotation_euler',frame=f)
+        G.default_value=0
         bpy.context.view_layer.update(); c=[]
         for u,v in((120,520),(780,520),(780,1000),(120,1000)):
             co=spin.matrix_world@Vector(((u/900-.5)*SW,-DP/2-.017,(.5-v/1900)*SH)); q=world_to_camera_view(S,cam,co); c.append((q.x*W,(1-q.y)*H))

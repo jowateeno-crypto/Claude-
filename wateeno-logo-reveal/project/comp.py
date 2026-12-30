@@ -65,13 +65,20 @@ def menu(c,x,y,k,sel=-1,hl=0,dim=()):
 DOT=skia.DashPathEffect.Make([3,7],0)
 def guide(c,x0,y0,x1,y1,a,col=WHITE):
     if a>0: c.drawLine(x0,y0,x1,y1,P(A(col,a),2,PathEffect=DOT))
-S=560; CX,CY=540,930
+S=560; CX,CY=540,960
 def px(q,s=S,cx=CX,cy=CY): return path([q],s,cx,cy)
 def shaded(c,s,cx,cy,mode='silver',a=1,shadow=0):
     """flat W with soft folded shading per piece"""
-    pal=dict(silver=((WHITE,0xFFC9C9D0),(WHITE,0xFFDADAE0),(0xFFF4F4F7,0xFFB9B9C2),(WHITE,WHITE)),dark=((0xFF2A2A2D,0xFF0A0A0B),(0xFF1B1B1D,0xFF000000),(0xFF242427,0xFF050506),(0xFFF00A1C,0xFFC2000F)))[mode]
+    pal=dict(silver=((WHITE,0xFFC9C9D0),(WHITE,0xFFDADAE0),(0xFFF4F4F7,0xFFB9B9C2),(WHITE,WHITE)),red=((0xFFDF0716,0xFFB3000F),(0xFFB40010,0xFF6E0008),(0xFFA6000E,0xFFD00513),(0xFFF2091A,0xFFDB0012)))[mode]
     for n,(u,v) in zip(ORDER,pal):
-        x0,y0,x1,y1=bb(n); pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([(cx+x0*s,cy+y0*s),(cx+x1*s,cy+y1*s)],[A(u,a),A(v,a)])); c.drawPath(px(PT[n],s,cx,cy),pn)
+        x0,y0,x1,y1=bb(n); pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([(cx+x0*s,cy+y0*s),(cx+x1*s,cy+y1*s)],[A(u,a),A(v,a)]))
+        q=px(PT[n],s,cx,cy); c.drawPath(q,pn)
+        if mode=='red' and n!='play':      # soft fold shadows: under the serif and where the legs meet
+            c.save(); c.clipPath(q,True)
+            for (a0,b0),(a1,b1),al in (((0,-.40),(0,-.18),.42),((0,.52),(0,.18),.34)):
+                g=P(WHITE); g.setShader(skia.GradientShader.MakeLinear([(cx+a0*s,cy+b0*s),(cx+a1*s,cy+b1*s)],[A(0xFF3A0004,al*a),A(0xFF3A0004,0)])); 
+                c.drawRect(skia.Rect.MakeLTRB(cx-s,cy+min(b0,b1)*s,cx+s,cy+max(b0,b1)*s),g)
+            c.restore()
 
 # ---------- scenes
 def s_draw(c,t):                      # 0 - 2.0
@@ -112,53 +119,70 @@ def s_draw(c,t):                      # 0 - 2.0
     elif t<1.8: pos=key(t,ks)
     else: pos=SL(slk(t))
     cursor(c,*pos,click=p(t,1.72,1.78))
-SY=1330
+SY=1318
 def slk(t): return io(p(t,1.8,2.22),2)
 def SL(k): return (lerp(330,750,k),SY)
 def slider(c,t,dark=0):
     a=p(t,1.55,1.68)*(1-p(t,2.3,2.45))
     if a<=0: return
     x,_=SL(slk(t)); c.drawLine(330,SY,750,SY,P(A(WHITE if dark else BLACK,.35*a),5)); c.drawLine(330,SY,x,SY,P(A(WHITE,a),5)); c.drawCircle(x,SY,13,P(A(WHITE,a)))
-OFF=(.44,.40)   # where the triangle gets dragged to (W-heights)
-def s_black(c,t):                     # 2.0 - 4.45
+DIR=np.array([.318,.948]); OFF=DIR*.80            # guide direction = slope of the W's own stems
+TC=np.array([(px0+px1)/2-.02,(py0+py1)/2]); MX,MY=238,1282; DOCK=(MX+222,MY+35)
+def smoothfill(c,q,z,k):
+    """diagonal black->white fill controlled by the slider"""
+    pn=P(WHITE); n=13; pos=[i/(n-1) for i in range(n)]
+    col=[]
+    for u in pos: v=clamp(lerp(-.55,2.0,k)-u*1.05+.0); v=v*v*(3-2*v); col.append(mixc(BLACK,WHITE,v))
+    pn.setShader(skia.GradientShader.MakeLinear([(CX+.42*z,CY-.55*z),(CX-.22*z,CY+.62*z)],col,pos)); c.drawPath(q,pn)
+def tri(z,x,y): return px(PT['play'],z,x-TC[0]*z,y-TC[1]*z)
+def s_black(c,t):                     # 2.0 - 4.47
     c.clear(BLACK)
-    z=key(t,[(1.95,560),(2.2,380),(2.85,372),(3.12,520),(4.45,560)],lambda k:out(k,3))[0]; cy=CY
-    fk=p(t,1.9,2.65)
-    pn=P(WHITE); yy=lambda v:cy+v*z
-    e=lerp(-.55,2.1,out(fk,2)); pn.setShader(skia.GradientShader.MakeLinear([(CX+.7*z,yy(-.5)),(CX-.5*z,yy(.5))],[WHITE,mixc(BLACK,WHITE,fk*1.0)],[clamp(e*.4),clamp(max(e*.4+.02,e))] ))
-    grow=1 
-    hk=p(t,2.92,3.02); rk=p(t,3.1,3.35); dk=io(p(t,3.42,3.62),3)
-    for n in ORDER:
-        q=px(PT[n],z,CX,cy)
-        if n!='play' or hk==0: c.drawPath(q,pn); c.drawPath(q,P(A(WHITE,.35*(1-fk)),2))
-    ox,oy=OFF[0]*dk*z,OFF[1]*dk*z
+    z=key(t,[(1.95,560),(2.2,380),(2.85,372),(3.12,520),(4.45,560)],lambda k:out(k,3))[0]
+    fk=out(p(t,1.86,2.85),1.6); hk=p(t,2.92,3.02); rk=p(t,3.1,3.35); dk=out(p(t,3.42,3.66),4)
+    tx,ty=CX+TC[0]*z,CY+TC[1]*z; gx,gy=tx+OFF[0]*dk*z,ty+OFF[1]*dk*z
+    dock=io(p(t,3.84,4.04),3)
     if dk>0:
-        a=.28
-        for v in ((px0,py0+.02),(px1,(py0+py1)/2)): 
-            x,y=CX+v[0]*z,cy+v[1]*z; d=np.array(OFF)/np.linalg.norm(OFF); guide(c,x-d[0]*2200,y-d[1]*2200,x+d[0]*2200,y+d[1]*2200,a*dk)
-        # ghost of the extrusion left behind
-        for i in range(70):
-            k=i/70; c.drawPath(px(PT['play'],z,CX+ox*k,cy+oy*k),P(A(0xFF7A000E,1.4/255+.008*k*k)))
-        c.drawPath(px(PT['play'],z,CX,cy),P(A(0xFFB00014,.6),2))
-    if hk>0:
-        col=mixc(mixc(WHITE,0xFF8A8A90,hk),0xFFD6001A,rk); q=px(PT['play'],z*lerp(1,1.12,rk),CX+ox-px0*z*.0,cy+oy); c.drawPath(q,P(col)); c.drawPath(q,P(A(mixc(WHITE,0xFFFF4A5C,rk),hk),4))
+        g=.30*dk*(1-.6*dock); nrm=np.array([DIR[1],-DIR[0]])
+        for w in (-.118,.118):
+            x,y=tx+nrm[0]*w*z,ty+nrm[1]*w*z; guide(c,x-DIR[0]*2200,y-DIR[1]*2200,x+DIR[0]*2200,y+DIR[1]*2200,g)
+        # light left in the channel (sits behind the white W, visible through its gaps)
+        q=skia.Path(); w=.118*z; e=(gx,gy); s0=(tx,ty)
+        q.addPoly([skia.Point(s0[0]-nrm[0]*w,s0[1]-nrm[1]*w),skia.Point(s0[0]+nrm[0]*w,s0[1]+nrm[1]*w),skia.Point(e[0]+nrm[0]*w,e[1]+nrm[1]*w),skia.Point(e[0]-nrm[0]*w,e[1]-nrm[1]*w)],True)
+        pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([s0,(e[0]+.1,e[1]+.1)],[A(0xFF5A000C,.05),A(0xFF6E000E,.9*(1-dock))])); c.drawPath(q,pn)
+    for n in ORDER:
+        q=px(PT[n],z)
+        if n!='play' or hk==0: 
+            smoothfill(c,q,z,fk) if fk<1 else c.drawPath(q,P(WHITE)); c.drawPath(q,P(A(WHITE,.30*(1-fk)),2))
     slider(c,t,1)
-    tx,ty=CX+(px0+px1)/2*z+4,cy+(py0+py1)/2*z
-    mx,my=250,1290
-    menu(c,mx,my,p(t,3.72,3.95),0 if t>3.98 else -1,p(t,3.98,4.05))
+    menu(c,MX,MY,p(t,3.70,3.92),0 if t>3.95 else -1,p(t,3.97,4.04))
+    if hk>0:
+        fill=mixc(mixc(WHITE,0xFF85858B,hk),0xFF7A000E,rk); line=mixc(WHITE,0xFFE01030,rk); zz=z*lerp(1.0,.115,dock); x,y=lerp(gx,DOCK[0],dock),lerp(gy,DOCK[1],dock)-60*math.sin(math.pi*dock)
+        press=p(t,4.30,4.35)-p(t,4.42,4.46); q=tri(zz*(1-.12*press),x,y); c.drawPath(q,P(mixc(fill,WHITE,p(dock,.6,1)))); c.drawPath(q,P(A(mixc(line,WHITE,p(dock,.6,1)),hk),lerp(3.5,1.5,dock)))
     if t<2.3: cursor(c,*SL(slk(t)),a=1-p(t,2.2,2.3),click=1)
-    elif t<3.42: x,y=key(t,[(2.5,800,1250),(2.8,tx,ty)],out); cursor(c,x,y,a=p(t,2.5,2.62),click=p(t,2.88,2.94)-p(t,3.0,3.06)+p(t,3.38,3.42))
-    else: x,y=key(t,[(3.42,tx,ty),(3.62,tx+OFF[0]*z,ty+OFF[1]*z),(3.8,tx+OFF[0]*z,ty+OFF[1]*z),(3.99,mx+190,my+18),(4.4,mx+190,my+18)]); cursor(c,x,y,click=1-p(t,3.66,3.7)+p(t,4.3,4.36))
-def s_launch(c,t):                    # 4.45 - 5.0 : triangle lights up
-    c.clear(BLACK); k=out(p(t,4.42,4.68),4); z=560
-    f=inn(p(t,4.42,4.72),2)
-    for n in('left','mid','right'): c.drawPath(px(PT[n],z,CX+120*f,CY+1250*f),P(A(0xFFB8A0A4,.8*(1-p(t,4.5,4.7))),blur=14))
-    menu(c,250,1290+1250*f,1-p(t,4.42,4.5),0,1)
-    tc=((px0+px1)/2,(py0+py1)/2); s=lerp(1.12,1.95,k); gx=lerp(CX+(tc[0]+OFF[0])*z,540,k); gy=lerp(CY+(tc[1]+OFF[1])*z,935-60*(1-p(t,4.7,5)),k)
-    q=px(PT['play'],z*s,gx-tc[0]*z*s,gy-tc[1]*z*s); lit=p(t,4.42,4.97); yy=gy+lerp(-.25,.55,lit)*z*.6
-    c.drawCircle(gx,gy,330,P(A(0xFFE00018,.55),blur=110)); c.drawCircle(gx-20,yy-40,120,P(A(0xFFFF8090,.7),blur=60))
-    c.drawPath(q,P(A(0xFFFF2038,.8),blur=26))
-    pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([(0,yy-10),(0,yy+150)],[WHITE,0xFF6A0010])); c.drawPath(q,pn)
+    elif t<3.42: x,y=key(t,[(2.5,800,1270),(2.8,tx-4,ty)],out); cursor(c,x,y,a=p(t,2.5,2.62),click=p(t,2.88,2.94)-p(t,3.0,3.06)+p(t,3.38,3.42))
+    elif t<3.84: cursor(c,gx-4,gy,click=1-p(t,3.68,3.72))
+    else: x,y=key(t,[(3.84,gx-4,gy),(4.04,DOCK[0]+4,DOCK[1]+6),(4.5,DOCK[0]+4,DOCK[1]+6)]); cursor(c,x,y,click=p(t,4.30,4.35))
+def s_launch(c,t):                    # 4.47 - 4.97 : PLAY pressed -> the triangle shoots back out as a beam of light
+    c.clear(BLACK); k=out(p(t,4.455,4.80),4); z=560
+    head=np.array([lerp(DOCK[0],395,k)-10*p(t,4.7,5),lerp(DOCK[1],640,k)-26*p(t,4.65,5)]); s=lerp(.30,1.06,out(p(t,4.455,4.62),3))
+    hot=head+DIR*62*s; L=lerp(1200,820,p(t,4.47,4.8))*lerp(.5,1,p(t,4.455,4.54))
+    # everything left behind falls away with the camera move
+    f=out(p(t,4.455,4.72),2); 
+    if f<1:
+        for n in('left','mid','right'): c.drawPath(px(PT[n],z,CX+230*f,CY+1050*f),P(A(0xFFD8C4C8,.75*(1-f)),blur=6+26*f))
+        c.save(); c.translate(230*f,1050*f); menu(c,MX,MY,max(0,1-f*2.2),0,1); c.restore()
+    c.drawCircle(hot[0]+40,hot[1]+60,620,P(A(0xFF5A0014,.40),blur=190)); c.drawCircle(*hot,250,P(A(0xFFD00026,.62),blur=95))
+    base=PT['play']-TC; u=base*z*s; nrm=np.array([DIR[1],-DIR[0]]); pr=u@nrm; i0,i1=u[np.argmin(pr)],u[np.argmax(pr)]
+    # swept body
+    q=skia.Path(); q.addPoly([skia.Point(*(head+i0)),skia.Point(*(head+i1)),skia.Point(*(head+i1+DIR*L)),skia.Point(*(head+i0+DIR*L))],True); q.addPath(path([u+head])); q.setFillType(skia.PathFillType.kWinding)
+    q=skia.Simplify(q) if hasattr(skia,'Simplify') else q
+    pn=P(WHITE); s0=hot; e=hot+DIR*L
+    pn.setShader(skia.GradientShader.MakeLinear([tuple(map(float,s0)),tuple(map(float,e))],[0xFFFF8CA4,0xFFE8486A,0xFFA81C3E,0xFF7A1030,0xFF3E0614,A(0xFF1C0208,0)],[0,.05,.12,.22,.55,1.])); 
+    c.drawPath(q,pn); 
+    c.drawCircle(*hot,92*s,P(A(0xFFFFB4C2,.60),blur=44)); 
+    c.save(); c.clipPath(q,True); c.drawCircle(*(hot+DIR*6),70*s,P(A(0xFFFFC0CC,.8),blur=30)); c.restore()
+    tp=path([u+head]); c.drawPath(tp,P(A(0xFFFF5070,.75),blur=20)); c.drawPath(tp,P(WHITE))
+    if t<4.56: cursor(c,DOCK[0]+230*f,DOCK[1]+1050*f,a=1-p(t,4.47,4.54))
 _c={}
 def img(d,f):
     k=(d,f)
@@ -166,18 +190,20 @@ def img(d,f):
         if len(_c)>4: _c.clear()
         _c[k]=skia.Image.open(f'{HERE}/frames/{d}/{f:04d}.png')
     return _c[k]
-def s_neon(c,t,f):                    # 5.0 - 6.95
-    c.clear(BLACK); im=img('neon',f); T=f/FPS
-    hot=(1-p(T,5.4,5.75)); wh=skia.GradientShader.MakeRadial((520,960),560,[A(WHITE,.5*hot),A(0xFFBBBBBB,.24*hot),A(BLACK,0)],[0,.45,1])
-    c.drawPaint(skia.Paint(Shader=wh))
+def s_neon(c,t,f):                    # 4.97 - 6.95
+    c.clear(BLACK); im=img('neon',f); T=f/FPS; hot=1-p(T,5.35,5.8); k=out(p(T,4.95,5.28),3); hx,hy=lerp(386,560,k),lerp(758,985,k)
+    if hot>0:
+        q=[(0,.62),(.12,.46),(.28,.27),(.5,.12),(.75,.035),(1,0)]
+        c.drawPaint(skia.Paint(Shader=skia.GradientShader.MakeRadial((hx,hy),620,[A(WHITE,a*hot) for _,a in q],[u for u,_ in q])))
     c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(BlendMode=skia.BlendMode.kPlus if hot<=0 else skia.BlendMode.kLighten))
-    for b,a in((14,.55),(60,.75),(170,.9)):
-        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=a*(1-.5*p(T,6.3,6.9))*(1-.72*hot)))
+    fl=p(T,5.9,5.99)*(1-p(T,6.08,6.5)); g=(1-hot)
+    for b,a in((5,.35),(18,.28+.35*fl),(70,.28+.75*fl),(190,.35+.9*fl)):
+        c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=min(1,a*g*(1-.4*p(T,6.5,6.95)))))
 def s_small(c,t):                     # 6.95 - 7.47
     c.clear(BLACK); z=lerp(300,232,out(p(t,6.93,7.25))); 
-    c.save(); c.scale(1,1); shaded(c,z,540,960); c.restore()
+    c.save(); c.scale(1,1); shaded(c,z,540,960,'red'); c.restore()
     x=lerp(-1.2,1.2,p(t,7.0,7.42)); c.save(); c.clipPath(path(PT.values(),z,540,960),True)
-    pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([(540+x*z-60,900),(540+x*z+60,960)],[A(0xFF55555E,0),0xFF6A6A74,A(0xFF55555E,0)])); c.drawPaint(pn); c.restore()
+    pn=P(WHITE); pn.setShader(skia.GradientShader.MakeLinear([(540+x*z-60,900),(540+x*z+60,960)],[A(0xFFFF6070,0),A(0xFFFF6070,.45),A(0xFFFF6070,0)])); c.drawPaint(pn); c.restore()
 WY=960
 def word(c,s,cx,cy,col,off=None):
     for i,l in enumerate(LET):
@@ -211,7 +237,7 @@ def s_word(c,t):                      # 7.47 - 9.47
 def s_glassword(c,t,f): c.clear(RED); c.drawImage(img('word',f),0,0)
 def s_pal(c,t):                       # 10.5 - 11.97
     c.clear(GREY); x0,w=235,152.5; hh=690; cols=[0xFF9E000D,RED,WHITE,BLACK]; m=io(p(t,11.36,11.62),3)
-    tgt=[('left',0xFF111113),('mid',0xFF111113),('play',RED),('right',0xFF111113)]; z=lerp(470,330,out(p(t,11.5,11.9)))
+    tgt=[('left',0xFFC80312),('mid',0xFF900009),('play',0xFFE60616),('right',0xFFBB0211)]; z=lerp(470,330,out(p(t,11.5,11.9)))
     if t<11.62:
         O={'left':(LO,),'mid':(MO,),'right':(RO,)}
         for i,(n,tc) in enumerate(tgt):
@@ -228,40 +254,40 @@ def s_pal(c,t):                       # 10.5 - 11.97
                 if i==2: word(c,430,0,0,BLACK,lambda _:(0,a,1))
                 else: s=['#9E000D','#DB0012','','#000000'][i]; ft=F(22,600); c.drawString(s,-ft.measureText(s)/2,8,ft,P(A(WHITE,a)))
                 c.restore()
-    else: shaded(c,z,540,960,'dark')
+    else: shaded(c,z,540,960,'red')
 IRI=skia.RuntimeEffect.MakeForShader('''
-uniform float t; uniform float3 g;
+uniform float t; uniform float3 g; uniform float3 f;
 half3 ramp(float x){ x=fract(x); 
- half3 c[10]; c[0]=half3(.30,0,.03);c[1]=half3(.72,.02,.07);c[2]=half3(1,.45,.1);c[3]=half3(1,.88,.25);c[4]=half3(.25,.9,.95);c[5]=half3(.35,.3,1);c[6]=half3(.95,.25,.75);c[7]=half3(1,.93,.95);c[8]=half3(1,1,1);c[9]=half3(.62,.03,.08);
- float f=x*10.; int i=int(floor(f)); float k=smoothstep(0.,1.,f-floor(f)); half3 a=c[0]; half3 b=c[0];
- for(int j=0;j<10;j++){ if(j==i)a=c[j]; if(j==i+1||(i==9&&j==0))b=c[j]; } return mix(a,b,half(k)); }
-half4 main(float2 p){ float2 q=(p-g.xy)/g.z; 
- float v=q.y*.85+.30*sin(q.x*2.3+t*1.1)+.16*sin(q.y*4.-q.x*3.+t*1.7)-t*.62;
- half3 c=ramp(v); c*=half(.9+.18*sin(q.x*5.+t*2.)); return half4(min(c,half3(1)),1); }''')
+ half3 c[13]; float s[13];
+ c[0]=half3(.40,0,.05);s[0]=0.; c[1]=half3(.70,0,.12);s[1]=.13; c[2]=half3(.86,.10,.10);s[2]=.20; c[3]=half3(1,.78,.28);s[3]=.27; c[4]=half3(1,.96,.66);s[4]=.33; c[5]=half3(.42,.90,1);s[5]=.40; c[6]=half3(.36,.30,1);s[6]=.47; c[7]=half3(.86,.14,.80);s[7]=.535; c[8]=half3(1,.72,.86);s[8]=.59; c[9]=half3(1,.97,.98);s[9]=.65; c[10]=half3(1,.95,.96);s[10]=.80; c[11]=half3(.80,.18,.30);s[11]=.88; c[12]=half3(.40,0,.05);s[12]=1.;
+ half3 r=c[0]; for(int i=0;i<12;i++){ r=mix(r,c[i+1],half(smoothstep(s[i],s[i+1],x))); } return r; }
+half4 main(float2 p){ float2 q=(p-g.xy)/g.z; float ca=cos(f.x),sa=sin(f.x); float2 r=float2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
+ float d=length(r-float2(.55*f.z,-.38)); float v=.62*r.y+.55*d*d*.7+.13*sin(r.x*2.6+t*1.2+f.y*4.)-t*.40+f.y;
+ half3 c=ramp(v); float sh=.93+.10*sin(r.x*3.2+t*1.6+f.y*6.); c=c*half(sh)+half3(.05)*half(smoothstep(.96,1.02,sh)); return half4(clamp(c,half3(0),half3(1)),1); }''')
 IRI=IRI[0] if isinstance(IRI,tuple) else IRI
 def fl(*v): return skia.Data.MakeWithCopy(np.array(v,np.float32).tobytes())
 def s_iri(c,t):                       # 11.97 - 12.97
-    c.clear(RED); z=560*lerp(.72,1,back(p(t,11.93,12.2)))*lerp(1,.45,inn(p(t,12.8,12.99))); cx,cy=540,940
+    c.clear(RED); sk=(1-out(p(t,11.95,12.25)))*.16-inn(p(t,12.8,12.99))*.10; c.translate(540,940); c.concat(skia.Matrix([1-abs(sk),0,0,sk,1,0,0,0,1])); c.translate(-540,-940); z=560*lerp(.72,1,back(p(t,11.93,12.2)))*lerp(1,.45,inn(p(t,12.8,12.99))); cx,cy=540,940
     w=path(PT.values(),z,cx,cy)
-    c.save(); c.translate(0,46); c.drawPath(w,P(A(0xFF4A0006,.95),blur=60)); c.restore(); c.drawPath(w,P(A(0xFF5A0008,.5),blur=22))
+    c.save(); c.translate(0,34); c.drawPath(w,P(A(0xFF50000A,.9),blur=85)); c.translate(0,40); c.drawPath(w,P(A(0xFF50000A,.6),blur=130)); c.restore()
     for n in ORDER:
-        pn=P(WHITE); pn.setShader(IRI.makeShader(fl(t-12,cx+{'left':0,'mid':60,'right':-30,'play':130}[n],cy+{'left':0,'mid':70,'right':40,'play':-90}[n],z))); c.drawPath(px(PT[n],z,cx,cy),pn)
-    c.save(); c.clipPath(w,True); c.drawPath(w,P(A(0xFF400008,.55),16,blur=5)); c.drawPath(w,P(A(WHITE,.95),7)); c.restore()
+        pn=P(WHITE); pn.setShader(IRI.makeShader(fl(t-12,cx,cy,z,*{'left':(-.32,.02,1),'mid':(.1,.30,-1),'right':(.32,.55,-1),'play':(0,.80,1)}[n]))); c.drawPath(px(PT[n],z,cx,cy),pn)
+    c.save(); c.clipPath(w,True); c.drawPath(w,P(A(WHITE,.35),12,blur=3)); c.drawPath(w,P(A(WHITE,.95),5)); c.restore()
 _ball=skia.Surface(1024,1024); _b=_ball.getCanvas(); _b.clear(BLACK)
-_b.drawPath(path(PT.values(),355,512,512),P(WHITE)); BALL=_ball.makeImageSnapshot()
+shaded(_b,355,512,512,'red'); BALL=_ball.makeImageSnapshot()
 SPH=skia.RuntimeEffect.MakeForShader('''
 uniform shader tex; uniform float3 g; uniform float yaw; uniform float lit;
 half4 main(float2 p){ float2 q=(p-g.xy)/g.z; float d=dot(q,q); if(d>1.) return half4(0);
  float3 n=float3(q.x,q.y,sqrt(1.-d)); float s=sin(yaw),c=cos(yaw); float3 m=float3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
  half3 col=half3(.0); if(m.z>0.){ float2 uv=float2(atan(m.x,m.z),asin(m.y))*(1024./2.7)+512.; col=tex.eval(uv).rgb; }
  float3 L=normalize(float3(.25,-.75,.75)); float df=max(dot(n,L),0.); float sp=pow(max(dot(normalize(L+float3(0,0,1)),n),0.),14.);
- float sh=mix(1.,.30+.75*df,lit); half3 r=col*half(sh)+half3((.018+.16*df*df+.30*sp)*lit); float a=1.-smoothstep(1.-2.5/g.z,1.,sqrt(d)); return half4(r*half(a),half(a)); }''')
+ float sh=mix(1.,.55+.62*df,lit); half3 r=col*half(sh)+half3((.018+.16*df*df+.30*sp)*lit); float a=1.-smoothstep(1.-2.5/g.z,1.,sqrt(d)); return half4(r*half(a),half(a)); }''')
 SPH=SPH[0] if isinstance(SPH,tuple) else SPH
 def s_ball(c,t):                      # 12.97 - 13.98
     bg=mixc(0xFF262626,0xFF3C3C3C,p(t,13.3,13.65)); bg=mixc(bg,LIGHT,inn(p(t,13.62,14.0),2)); c.clear(bg)
     r=lerp(1100,150,out(p(t,12.95,13.12),3)); r=lerp(r,178,spring(t-13.12,2.4,7)); r*=lerp(1,1.0,1); bl=lerp(120,0,p(t,12.95,13.12))+26*math.sin(math.pi*p(t,13.18,13.34))
     yaw=2.4*inn(p(t,13.5,13.98),2); lit=p(t,13.4,13.62); y=960-10*math.sin(math.pi*p(t,13.5,13.9)); r*=1+.25*inn(p(t,13.86,13.99))
-    if bl>.5: c.drawCircle(540,y,r,P(BLACK,blur=bl)); c.save(); c.translate(540,y); z=lerp(230,.0+178*.86,p(t,12.95,13.12)); c.drawPath(path(PT.values(),z),P(WHITE)); c.restore()
+    if bl>.5: c.drawCircle(540,y,r,P(BLACK,blur=bl)); c.save(); c.translate(540,y); z=lerp(230,152,p(t,12.95,13.12)); shaded(c,z,0,0,'red'); c.restore()
     else:
         ch=skia.RuntimeEffectChildPtr(BALL.makeShader(skia.TileMode.kClamp,skia.TileMode.kClamp,skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)))
         pn=P(WHITE); pn.setShader(SPH.makeShader(fl(540,y,r,yaw,lit),skia.SpanRuntimeEffectChildPtr(ch,1))); c.drawCircle(540,y,r+2,pn)
@@ -273,13 +299,13 @@ def s_phone(c,t,f):                  # 13.98 - 15.95
     if _box is None:
         try:_box=json.load(open(HERE+'/frames/box.json'))
         except Exception:_box={}
-    b=_box.get(str(f)); a=p(t,14.97,15.05)*(1-p(t,15.48,15.55))
+    b=_box.get(str(f)); a=p(t,14.97,15.05)*(1-p(t,15.32,15.38))
     mx,my=lerp(700,770,out(p(t,14.97,15.12))),985
     if b and a>0:
         q=skia.Path(); q.addPoly([skia.Point(*v) for v in b],True); c.drawPath(q,P(A(WHITE,a),3))
         for x,y in b: c.drawRect(skia.Rect.MakeXYWH(x-7,y-7,14,14),P(A(WHITE,a)))
-    menu(c,mx,my,p(t,15.0,15.14)*(1-p(t,15.44,15.52)),3 if t>15.1 else -1,p(t,15.25,15.3))
-    x,y=key(t,[(13.98,1000,1420),(14.35,575,1010),(15.1,560,1000),(15.24,960,1163),(15.45,960,1163),(15.75,745,900),(16.0,745,900),(16.12,560,960)])
+    menu(c,mx,my,p(t,15.0,15.14)*(1-p(t,15.42,15.5)),1 if t>15.1 else -1,p(t,15.22,15.27))
+    x,y=key(t,[(13.98,1000,1420),(14.35,575,1010),(15.1,560,1000),(15.22,960,1062),(15.5,960,1062),(15.8,745,930),(16.0,745,930),(16.12,560,960)])
     cursor(c,x,y,tag=1-p(t,14.33,14.4)+p(t,15.55,15.65),click=p(t,14.9,14.96)-p(t,15.03,15.08)+p(t,15.3,15.34)-p(t,15.4,15.44)+p(t,16.1,16.14))
 def s_end(c,t):                       # 16.15 - 17.6
     c.clear(RED); z=430
@@ -291,8 +317,8 @@ def s_end(c,t):                       # 16.15 - 17.6
     x,y=key(t,[(16.12,560,960),(16.3,560,960),(16.75,850,1235)]); cursor(c,x,y,click=1-p(t,16.16,16.24))
 def draw(c,t,f):
     if t<2.0: s_draw(c,t)
-    elif t<4.44: s_black(c,t)
-    elif t<4.985: s_launch(c,t)
+    elif t<4.4667: s_black(c,t)
+    elif t<4.9667: s_launch(c,t)
     elif t<6.97: s_neon(c,t,f)
     elif t<7.47: s_small(c,t)
     elif t<9.47: s_word(c,t)
@@ -302,10 +328,10 @@ def draw(c,t,f):
     elif t<13.98: s_ball(c,t)
     elif t<16.13: s_phone(c,t,f)
     else: s_end(c,t)
-CUTS=(2.0,4.44,4.985,6.97,7.47,7.97,8.47,8.97,9.47,10.48,11.97,12.97,13.98,14.97,16.13)
+CUTS=(2.0,4.4667,4.9667,6.97,7.47,7.97,8.47,8.97,9.47,10.48,11.97,12.97,13.98,14.97,16.13)
 def frame(f,sub=14):
     t0=f/FPS; seg=sum(t0>=x for x in CUTS); acc=np.zeros((H,W,4),np.float32); s=skia.Surface(W,H); n=0
-    if 4.985<=t0<6.97 or 9.47<=t0<10.48: sub=1
+    if 4.9667<=t0<6.97 or 9.47<=t0<10.48: sub=1
     for i in range(sub):
         t=t0+(i/sub)*.55/FPS
         if sum(t>=x for x in CUTS)!=seg: break
