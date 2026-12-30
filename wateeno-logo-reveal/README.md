@@ -8,6 +8,6 @@
 cd project
 pip install bpy skia-python opencv-python-headless scikit-image scipy shapely
 python3 logo.py <logo.png>   # optional: re-trace the logo into logo.json
-python3 audio.py             # optional: regenerates the soundtrack as audio_raw.wav
+./master.sh                  # optional: regenerate the soundtrack (audio.wav)
 ./render.sh
 ```
