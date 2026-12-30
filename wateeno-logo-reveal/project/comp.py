@@ -190,14 +190,22 @@ def img(d,f):
         if len(_c)>4: _c.clear()
         _c[k]=skia.Image.open(f'{HERE}/frames/{d}/{f:04d}.png')
     return _c[k]
+def _graded(f,g):
+    """contrast curve: glass body falls into the dark while the thin edges stay lit"""
+    k=('neon_g',f)
+    if k not in _c:
+        a=img('neon',f).toarray(colorType=skia.kRGBA_8888_ColorType).astype(np.float32)/255; l=a[...,:3].max(2,keepdims=True); a[...,:3]*=np.maximum(l,1e-4)**(g-1)
+        a[...,1:3]*=lerp(1.,.68,p(f/FPS,5.8,5.92)*(1-p(f/FPS,6.2,6.5))); a[...,:3]=np.minimum(1,a[...,:3]*lerp(1.,1.2,p(f/FPS,6.2,6.5)))
+        _c[k]=skia.Image.fromarray((a*255+.5).astype(np.uint8),colorType=skia.kRGBA_8888_ColorType)
+    return _c[k]
 def s_neon(c,t,f):                    # 4.97 - 6.95
-    c.clear(BLACK); im=img('neon',f); T=f/FPS; hot=1-p(T,5.35,5.8); k=out(p(T,4.95,5.28),3); hx,hy=lerp(386,560,k),lerp(758,985,k)
+    c.clear(BLACK); T=f/FPS; im=_graded(f,lerp(1.,1.75,p(T,5.5,5.75))+.2*p(T,6.08,6.4)) ; hot=1-p(T,5.35,5.8); k=out(p(T,4.95,5.28),3); hx,hy=lerp(386,560,k),lerp(758,985,k)
     if hot>0:
         q=[(0,.62),(.12,.46),(.28,.27),(.5,.12),(.75,.035),(1,0)]
         c.drawPaint(skia.Paint(Shader=skia.GradientShader.MakeRadial((hx,hy),620,[A(WHITE,a*hot) for _,a in q],[u for u,_ in q])))
     c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(BlendMode=skia.BlendMode.kPlus if hot<=0 else skia.BlendMode.kLighten))
     fl=p(T,5.9,5.99)*(1-p(T,6.08,6.5)); g=(1-hot)
-    for b,a in((5,.35),(18,.28+.35*fl),(70,.28+.75*fl),(190,.35+.9*fl)):
+    for b,a in((4,.22),(18,.14+.22*fl),(70,.20+.45*fl),(190,.30+.6*fl)):
         c.drawImage(im,0,0,skia.SamplingOptions(),skia.Paint(ImageFilter=skia.ImageFilters.Blur(b,b),BlendMode=skia.BlendMode.kPlus,Alphaf=min(1,a*g*(1-.4*p(T,6.5,6.95)))))
 def s_small(c,t):                     # 6.95 - 7.47
     c.clear(BLACK); z=lerp(300,232,out(p(t,6.93,7.25))); 
