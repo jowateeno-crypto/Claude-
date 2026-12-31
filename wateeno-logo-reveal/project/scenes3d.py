@@ -132,11 +132,12 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
     N=S.world.node_tree.nodes; K=S.world.node_tree.links; bg=[n for n in N if n.type=='BACKGROUND'][0]; tc=N.new('ShaderNodeTexCoord'); sx=N.new('ShaderNodeSeparateXYZ'); K.new(tc.outputs['Generated'],sx.inputs[0])
     q=N.new('ShaderNodeValToRGB'); R=q.color_ramp; R.elements[0].position=.0; R.elements[0].color=(.18,.18,.18,1); R.elements[1].position=1.; R.elements[1].color=(1.1,1.1,1.1,1)
     for pos,v in((.48,.35),(.55,1.5),(.62,1.5),(.70,.45)): x=R.elements.new(pos); x.color=(v,v,v,1)
-    mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; K.new(sx.outputs[2],mr.inputs[0]); K.new(mr.outputs[0],q.inputs[0]); K.new(q.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=.55
-    cam.data.lens=70; cam.location=(0,-9.2,1.05); cam.rotation_euler=(math.pi/2-.115,0,0)
+    mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; K.new(sx.outputs[2],mr.inputs[0]); K.new(mr.outputs[0],q.inputs[0]); K.new(q.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=.60
+    tint=N.new('ShaderNodeMixRGB'); tint.blend_type='MULTIPLY'; tint.inputs[0].default_value=1; K.new(q.outputs[0],tint.inputs[1]); K.new(tint.outputs[0],bg.inputs[0]); TINT=tint.inputs[2]      # red bounce once the background turns red
+    cam.data.lens=70; cam.data.dof.use_dof=True; cam.data.dof.focus_distance=9.15; cam.data.dof.aperture_fstop=.30; cam.location=(0,-9.2,1.05); cam.rotation_euler=(math.pi/2-.115,0,0)
     def light(loc,size,pw):
         l=D.lights.new('l','AREA'); l.size=size; l.energy=pw; o=D.objects.new('l',l); C.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.2))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
-    light((-3.5,-4,5),2.5,270); light((4.5,-2,2.5),1.5,130); light((0,4,4),3,130)
+    light((-3.5,-4,5),2.5,270); light((4.5,-2,2.5),1.5,130); light((0,4,4),3,130); light((-3.2,-1.2,.6),1.1,55); light((2.2,-5.5,3.6),.7,45)
     root=empty('root'); spin=empty('spin'); spin.parent=root; pc=empty('pc'); pc.parent=root
     def pbr(name,col,rough=.3,metal=0,coat=.4):
         m=D.materials.new(name); m.use_nodes=True; q=m.node_tree.nodes['Principled BSDF']; q.inputs['Base Color'].default_value=srgb(col); q.inputs['Roughness'].default_value=rough; q.inputs['Metallic'].default_value=metal; q.inputs['Coat Weight'].default_value=coat; return m
@@ -153,58 +154,47 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
             for q,v in zip(sp.points,r): q.co=(v[0],-v[1],0,1)
         t=D.objects.new('t',cu); C.objects.link(t); bpy.context.view_layer.update(); me=D.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); D.objects.remove(t)
         me.materials.clear(); me.materials.append(m); o=D.objects.new(name,me); C.objects.link(o); o.rotation_euler=(math.pi/2,0,0); o.location=(0,y,0); o.parent=par; return o
-    BLK=pbr('blk','141416',.28); WHT=pbr('wht','F6F6F8',.3); REDM=pbr('red','E8001A',.28); YL=pbr('yl','FDB913',.3); STEEL=pbr('steel','55555C',.25,1.); BACK=pbr('back','1A1A1D',.35)
-    # phone: 1.36 x 2.78
-    PW,PH,DP=1.36,2.78,.17
-    puffy('frame',[rrect(PW,PH,.21)],DP,.035,STEEL,spin); puffy('bk',[rrect(PW-.05,PH-.05,.19)],.02,.006,BACK,spin,DP/2+.004); puffy('fr',[rrect(PW-.035,PH-.035,.195)],.02,.006,BLK,spin,-DP/2-.004)
-    puffy('bl',[[(-v[0]*.55,v[1]*.55) for v in r] for r in PARTS.values()],.02,.004,WHT,spin,DP/2+.016)
-    puffy('cam',[rrect(.56,.56,.16,cx=-PW/2+.36,cy=-PH/2+.36)],.09,.03,BLK,spin,DP/2+.03)
-    LENS=pbr('lens','050507',.05,0,1.)
-    for cx,cy in((-.12,-.12),(-.12,.12),(.12,0)): puffy('ln',[[( -PW/2+.36+cx+.095*math.cos(a),-PH/2+.36+cy+.095*math.sin(a)) for a in [i*math.pi/20 for i in range(40)]]],.06,.02,LENS,spin,DP/2+.08)
-    puffy('key',[rrect(.03,.34,.014,cx=PW/2+.006,cy=-.35)],.06,.01,STEEL,spin)
-    SW,SH=PW-.11,PH-.11; sr=rrect(SW,SH,.16); me=D.meshes.new('scr'); me.from_pydata([(x,-DP/2-.0165,z) for x,z in sr],[],[tuple(range(len(sr)))]); uv=me.uv_layers.new(name='u')
+    BLK=pbr('blk','050506',.12,0,1.); WHT=pbr('wht','EDEDF0',.22,.9); STEEL=pbr('steel','C2BBB1',.24,1.,0); DSTEEL=pbr('dsteel','5E5A56',.35,1.,0); BACK=pbr('back','1B1B1E',.42,0,.15); GLS=pbr('gls','0A0A10',.03,0,1.); FLASH=pbr('flash','FFF3D6',.3)
+    PW,PH,DP=1.36,2.80,.155
+    puffy('frame',[rrect(PW,PH,.205,24)],DP,.028,STEEL,spin); puffy('bk',[rrect(PW-.04,PH-.04,.188,24)],.016,.006,BACK,spin,DP/2+.003); puffy('fr',[rrect(PW-.03,PH-.03,.192,24)],.016,.006,BLK,spin,-DP/2-.003)
+    puffy('bl',[[(-v[0]*.55,v[1]*.55) for v in r] for r in PARTS.values()],.012,.003,WHT,spin,DP/2+.012)
+    # raised camera island with three metal-ringed lenses, flash and lidar
+    CXX,CYY=-PW/2+.40,-PH/2+.40; circ0=lambda R,x,y,n=48:[(CXX+x+R*math.cos(i*2*math.pi/n),CYY+y+R*math.sin(i*2*math.pi/n)) for i in range(n)]
+    puffy('cam',[rrect(.66,.66,.17,16,cx=CXX,cy=CYY)],.05,.02,BACK,spin,DP/2+.02)
+    for x,y in((-.145,-.145),(-.145,.145),(.145,0)):
+        puffy('lr',[circ0(.128,x,y)],.08,.012,STEEL,spin,DP/2+.055); puffy('lb',[circ0(.112,x,y)],.085,.008,BLK,spin,DP/2+.057); puffy('lg',[circ0(.062,x,y)],.09,.02,GLS,spin,DP/2+.06); puffy('li',[circ0(.03,x,y)],.092,.01,DSTEEL,spin,DP/2+.0605)
+    puffy('fl',[circ0(.04,.17,-.20)],.06,.01,FLASH,spin,DP/2+.025); puffy('ld',[circ0(.04,.17,.20)],.06,.01,BLK,spin,DP/2+.025)
+    puffy('pw',[rrect(.03,.36,.013,cx=PW/2+.004,cy=-.42)],.055,.01,STEEL,spin)
+    for h,y in((.12,-.86),(.22,-.62),(.22,-.34)): puffy('vol',[rrect(.03,h,.013,cx=-PW/2-.004,cy=y)],.055,.01,STEEL,spin)
+    for sx in(-1,1):
+        for y in(-PH/2+.30,PH/2-.30): puffy('ant',[rrect(.006,.022,.002,2,cx=sx*(PW/2-.0015),cy=y)],DP-.05,.001,DSTEEL,spin)
+    SW,SH=PW-.075,PH-.075; sr=rrect(SW,SH,.165,24); me=D.meshes.new('scr'); me.from_pydata([(x,-DP/2-.0165,z) for x,z in sr],[],[tuple(range(len(sr)))]); uv=me.uv_layers.new(name='u')
     for l in me.loops: x,z=sr[l.vertex_index]; uv.data[l.index].uv=(x/SW+.5,z/SH+.5)
     o=D.objects.new('scr',me); C.objects.link(o); o.parent=spin
-    m,N,K,ou=mat('screen'); b=N.new('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value=(.01,.01,.01,1); b.inputs['Roughness'].default_value=.12; b.inputs['Specular IOR Level'].default_value=.3
-    t1=N.new('ShaderNodeTexImage'); t1.image=D.images.load(HERE+'/frames/tex.png'); t2=N.new('ShaderNodeTexImage'); t2.image=D.images.load(HERE+'/frames/tex_gray.png'); mx=N.new('ShaderNodeMixRGB')
-    K.new(t1.outputs[0],mx.inputs[1]); K.new(t2.outputs[0],mx.inputs[2]); K.new(mx.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.96; K.new(b.outputs[0],ou.inputs[0]); me.materials.append(m); G=mx.inputs[0]
-    # reaction badges (unit radius)
-    circ=lambda r,cx=0,cy=0,n=48:[(cx+r*math.cos(i*2*math.pi/n),cy+r*math.sin(i*2*math.pi/n)) for i in range(n)]
-    heart=[(.60*16*math.sin(a)**3/17,-.60*(13*math.cos(a)-5*math.cos(2*a)-2*math.cos(3*a)-math.cos(4*a))/17-.03) for a in [i*math.pi/32 for i in range(64)]]
-    from shapely.geometry import Polygon
-    from shapely.ops import unary_union
-    # round the cusps, otherwise the bevel inset spikes at the tip
-    heart=list(Polygon(heart).buffer(-.13).buffer(.24).buffer(-.11).simplify(.002).exterior.coords)[:-1]
-    def uni(*ps,rd=.0):
-        g=unary_union([Polygon(q).buffer(0) for q in ps]); g=g.buffer(rd).buffer(-2*rd).buffer(rd) if rd else g; return list(g.exterior.coords)[:-1]
-    bubble=lambda k:uni(rrect(2.1*k,1.6*k,.62*k,cy=-.1*k),[(-.75*k,.3*k),(-.8*k,1.08*k),(.05*k,.55*k)],rd=.05*k)
-    note=uni(circ(.2,-.27,.37),circ(.2,.31,.25),[(-.17,.37),(-.17,-.42),(-.07,-.42),(-.07,.37)],[(.41,.25),(.41,-.54),(.51,-.54),(.51,.25)],[(-.17,-.45),(.51,-.60),(.51,-.36),(-.17,-.21)])
+    m,N,K,ou=mat('screen'); b=N.new('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value=(.01,.01,.01,1); b.inputs['Roughness'].default_value=.04; b.inputs['Specular IOR Level'].default_value=.22
+    t1=N.new('ShaderNodeTexImage'); t1.image=D.images.load(HERE+'/frames/tex.png'); t2=N.new('ShaderNodeTexImage'); t2.image=D.images.load(HERE+'/frames/tex_on.png'); mx=N.new('ShaderNodeMixRGB')
+    K.new(t1.outputs[0],mx.inputs[1]); K.new(t2.outputs[0],mx.inputs[2]); K.new(mx.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.93; K.new(b.outputs[0],ou.inputs[0]); me.materials.append(m); G=mx.inputs[0]
+    # reactions: inflated versions of the app's own icons
+    import tokens
+    MT=dict(red=pbr('tr','F0142F',.20,0,1.),white=pbr('tw','F4F4F7',.22,0,.8),ink=pbr('ti','0E0E10',.20,0,1.),gold=pbr('tg','FFB81C',.20,0,1.),goldm=pbr('tm','FFB02A',.20,1.,.5),blue=pbr('tb','1E86FF',.18,0,1.),pink=pbr('tp','FF2D5E',.2,0,1.))
+    CACHE={}
     def badge(kind,par):
-        if kind in('heart','chat','note','follow'):
-            base={'heart':WHT,'chat':BLK,'note':YL,'follow':WHT}[kind]; puffy('c',[circ(1)],.42,.16,base,par)
-        if kind=='heart': puffy('i',[heart],.26,.09,REDM,par,-.24)
-        if kind=='chat':
-            puffy('i',[bubble(.55)],.2,.07,WHT,par,-.24)
-            for i in(-1,0,1): puffy('d',[circ(.085,i*.29,-.05,20)],.08,.02,BLK,par,-.34)
-        if kind=='note': puffy('i',[note],.2,.04,BLK,par,-.24)
-        if kind=='follow':
-            puffy('i',[circ(.23,-.12,-.27)],.2,.07,BLK,par,-.24); puffy('i',[[(-.12+.46*math.cos(a),.5+.46*math.sin(a)) for a in [math.pi+i*math.pi/24 for i in range(25)]]],.2,.06,BLK,par,-.24)
-            puffy('i',[rrect(.36,.1,.045,6,.46,-.12)],.2,.03,REDM,par,-.25); puffy('i',[rrect(.1,.36,.045,6,.46,-.12)],.2,.03,REDM,par,-.25)
-        if kind=='voice':
-            puffy('c',[bubble(1.05)],.42,.15,BLK,par)
-            for i,h in enumerate((.3,.62,.95,.5,.78,.36)): puffy('b',[rrect(.13,h,.06,6,(i-2.5)*.26,-.1)],.16,.04,WHT,par,-.24)
-        if kind=='like':
-            puffy('c',[bubble(1.05)],.42,.15,WHT,par); puffy('i',[[(x,y-.08) for x,y in heart]],.26,.09,REDM,par,-.24)
-    # x, y(depth), z, radius, kind  -- framed so the W on the screen stays clear
-    B=[(-.98,-.45,1.02,.30,'heart'),(.95,-.35,1.12,.27,'voice'),(-.50,.35,1.72,.27,'chat'),(.42,.25,1.78,.29,'like'),(-1.08,.25,.34,.21,'note'),(1.10,.2,.42,.23,'heart'),
-       (-.95,-.5,-.62,.25,'like'),(1.02,.3,-.98,.24,'chat'),(-1.12,.4,-1.28,.19,'follow'),(.02,.5,2.05,.21,'note'),(-1.12,.6,1.62,.19,'follow'),(1.12,.6,1.68,.19,'chat'),
-       (.80,-.55,-1.34,.21,'note'),(-.55,-.6,-1.46,.17,'heart'),(-.75,.7,2.25,.15,'heart'),(.78,.7,2.28,.15,'heart'),(-.66,-.4,1.36,.12,'note')]
+        if kind not in CACHE:
+            L=[]
+            for v,t,mt,y in tokens.build(kind):
+                me=D.meshes.new(kind); me.from_pydata(v.tolist(),[],t.tolist()); me.shade_smooth(); me.materials.append(MT[mt]); L.append((me,y))
+            CACHE[kind]=L
+        for me,y in CACHE[kind]: o=D.objects.new(kind,me); C.objects.link(o); o.location=(0,-y,0); o.parent=par
+    # x, y(depth), z, radius, kind  -- framed around the phone, a few in front of its edges
+    B=[(-.90,-.55,.98,.29,'heart'),(.95,-.50,.84,.28,'live'),(-.52,.30,1.72,.27,'chat'),(.45,-.25,1.66,.29,'count'),(-1.10,.25,.22,.22,'verified'),(1.10,.15,.12,.24,'send'),
+       (-.90,-.50,-.66,.24,'voice'),(1.0,-.35,-.92,.27,'heart'),(-1.06,.35,-1.36,.24,'repost'),(.0,.55,2.12,.22,'logo'),(-1.14,.7,1.62,.19,'send'),(1.16,.7,1.52,.20,'chat'),
+       (.62,-.75,-1.50,.24,'chat'),(-.40,-.8,-1.62,.20,'heart'),(-.72,1.0,2.30,.15,'heart'),(.78,1.0,2.28,.17,'verified'),(.14,.9,-2.02,.17,'verified')]
     random.seed(7); ks=[]
     for i,(x,y,z,r,kd) in enumerate(B):
         e=empty('b%d'%i); e.parent=pc; badge(kd,e); ks.append((e,Vector((x,y,z)),r,random.random(),random.uniform(-1,1)))
-    wave=[]; kinds=['heart','chat','like','note','voice','follow']
-    for i in range(30):
-        e=empty('w%d'%i); e.parent=pc; badge(kinds[i%6],e); wave.append((e,i*2.39996+random.uniform(-.2,.2),random.uniform(.15,.30),random.random(),random.uniform(-1,1),15.38+.3*(i/30)))
+    wave=[]; kinds=['heart','chat','count','send','repost','heart','live','voice','verified','logo']
+    for i in range(34):
+        e=empty('w%d'%i); e.parent=pc; badge(kinds[i%10],e); wave.append((e,i*2.39996+random.uniform(-.2,.2),random.uniform(.16,.30),random.random(),random.uniform(-1,1),15.38+.3*(i/34)))
     for f in rng:
         t=f/FPS; hop=lambda t0,A,T: A*math.sin(math.pi*p(t,t0,t0+T)) if t0<t<t0+T else 0
         go=p(t,15.36,15.92)
@@ -221,14 +211,14 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
             x.location=q; x.scale=(max(.0001,r*on*back(p(g,0,.35),1.5)),)*3; x.rotation_euler=(rs*g*.5,rs*.4+rs*g*.4,-.25*math.cos(ang)); 
             for a in('location','scale','rotation_euler'): x.keyframe_insert(a,frame=f)
         beat=.06*math.sin(math.pi*p(t,15.32,15.42)); bye=inn(p(t,15.66,15.92),3)
-        s=1.02*lerp(.5,1,back(p(t,13.97,14.22)))*lerp(1,1.17,back(p(t,14.95,15.18),1.2))
+        s=1.21*lerp(.5,1,back(p(t,13.97,14.22)))*lerp(1,1.17,back(p(t,14.95,15.18),1.2))
         root.scale=(s,)*3; root.keyframe_insert('scale',frame=f); sc=(1-beat+.08*math.sin(math.pi*p(t,15.42,15.62)))*(1-bye); spin.scale=(max(.0001,sc),)*3; spin.keyframe_insert('scale',frame=f)
         yaw=lerp(-2*math.pi-.5,-.30,out(p(t,13.97,14.6),4))+.14*p(t,14.6,15); yaw=lerp(yaw,0,p(t,14.95,15.1))
         spin.rotation_euler=(0,-.06*io(p(t,15.15,15.35))*(1-p(t,15.4,15.55)),yaw+2.6*bye); spin.keyframe_insert('rotation_euler',frame=f)
-        G.default_value=0
+        G.default_value=p(t,15.31,15.35); G.keyframe_insert('default_value',frame=f); q=lerp(1,.38,p(t,14.95,14.985)); TINT.default_value=(1,q,q,1); TINT.keyframe_insert('default_value',frame=f)
         bpy.context.view_layer.update(); c=[]
-        for u,v in((120,520),(780,520),(780,1000),(120,1000)):
-            co=spin.matrix_world@Vector(((u/900-.5)*SW,-DP/2-.017,(.5-v/1900)*SH)); q=world_to_camera_view(S,cam,co); c.append((q.x*W,(1-q.y)*H))
+        for u,v in((36,1316),(1044,1316),(1044,1904),(36,1904)):
+            co=spin.matrix_world@Vector(((u/1080-.5)*SW,-DP/2-.017,(.5-v/2307)*SH)); q=world_to_camera_view(S,cam,co); c.append((q.x*W,(1-q.y)*H))
         extra[f]=c
     if f0<=420 and f1>=477: json.dump(extra,open('frames/box.json','w'))
 

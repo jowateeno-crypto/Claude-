@@ -315,13 +315,15 @@ def s_phone(c,t,f):                  # 13.98 - 15.95
     if _box is None:
         try:_box=json.load(open(HERE+'/frames/box.json'))
         except Exception:_box={}
+    PC=np.mean(_box.get('455',[(540,1100)]),0); PL=np.mean(_box.get('440',[(540,1080)]),0)
     b=_box.get(str(f)); a=p(t,14.97,15.05)*(1-p(t,15.32,15.38))
-    mx,my=lerp(700,770,out(p(t,14.97,15.12))),985
+    mx,my=lerp(720,792,out(p(t,14.97,15.12))),PC[1]-70
     if b and a>0:
+        b=(np.mean(b,0)+(np.array(b)-np.mean(b,0))*[1.055,1.17]).tolist()      # just outside the white post, so the frame reads on the dark UI
         q=skia.Path(); q.addPoly([skia.Point(*v) for v in b],True); c.drawPath(q,P(A(WHITE,a),3))
         for x,y in b: c.drawRect(skia.Rect.MakeXYWH(x-7,y-7,14,14),P(A(WHITE,a)))
     menu(c,mx,my,p(t,15.0,15.14)*(1-p(t,15.42,15.5)),1 if t>15.1 else -1,p(t,15.22,15.27))
-    x,y=key(t,[(13.98,1000,1420),(14.35,575,1010),(15.1,560,1000),(15.22,960,1062),(15.5,960,1062),(15.8,745,930),(16.0,745,930),(16.12,560,960)])
+    x,y=key(t,[(13.98,1000,1420),(14.35,PL[0]+20,PL[1]),(15.0,PL[0]+20,PL[1]),(15.1,PC[0]+20,PC[1]),(15.22,mx+205,my+77),(15.5,mx+205,my+77),(15.8,745,930),(16.0,745,930),(16.12,560,960)])
     cursor(c,x,y,tag=1-p(t,14.33,14.4)+p(t,15.55,15.65),click=p(t,14.9,14.96)-p(t,15.03,15.08)+p(t,15.3,15.34)-p(t,15.4,15.44)+p(t,16.1,16.14))
 def s_end(c,t):                       # 16.15 - 17.6
     c.clear(RED); z=430
