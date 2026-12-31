@@ -21,10 +21,11 @@ def page(on):
     act=lambda ic,n,c='':f'<div class="a" style="{c}">{ic}<b>{n}</b></div>'
     nav=lambda ic,n,c='':f'<div class="n {c}">{ic}<span>{n}</span></div>'
     A='file://'+HERE+'/assets/'
+    story=lambda f,n,x:f'<div class="x st" style="left:{x-122}px;top:290px"><div class="ring" style="background:linear-gradient(135deg,#2aa7d6,#123c66);padding:5px"><div class="av" style="border:0;background:#000 url({A}{f}) center/cover"></div></div><span class="f">{n}</span></div>'
     return f'''<!doctype html><meta charset=utf8><style>
 @font-face{{font-family:Ar;src:url({A}ibm-plex-sans-arabic-arabic-500-normal.woff2);font-weight:500}}@font-face{{font-family:Ar;src:url({A}ibm-plex-sans-arabic-arabic-700-normal.woff2);font-weight:700}}
 *{{box-sizing:border-box;margin:0}}body{{width:{TW}px;height:{TH}px;background:#000;color:#fff;font:500 34px Inter,Ar;font-family:Inter,Ar;overflow:hidden;position:relative}}svg{{display:block}}
-.x{{position:absolute}}.f{{display:flex;align-items:center}}
+i{{width:20px;height:20px;border-radius:50%;background:#ff3b3b;margin-left:10px}}.x{{position:absolute!important}}.f{{display:flex;align-items:center}}
 .st{{width:244px;display:flex;flex-direction:column;align-items:center;gap:16px;font-size:33px;color:#e9e9ec;flex:none}}.ring{{width:212px;height:212px;border-radius:50%;padding:7px;position:relative}}.av{{width:100%;height:100%;border-radius:50%;overflow:hidden;border:7px solid #000;background:#fff;display:grid;place-items:center}}
 .card{{background:linear-gradient(#1f1f22,#18181a);border-radius:54px}}
 .btn{{flex:1;height:108px;border-radius:32px;border:2.500px solid #6d5720;background:linear-gradient(#3a3018,#2a2414);justify-content:center;gap:20px;font-size:37px;color:#f6efd9}}.btn svg{{color:#ffc62e}}
@@ -36,10 +37,10 @@ def page(on):
 <div class="x" style="left:390px;top:30px;width:300px;height:84px;border-radius:42px;background:#000;box-shadow:0 0 0 2px #0d0d0f"><div style="position:absolute;right:26px;top:26px;width:32px;height:32px;border-radius:50%;background:radial-gradient(#27305a,#0a0b14 60%)"></div></div>
 <div class="x f" style="left:56px;top:164px;width:150px;height:76px;border-radius:38px;background:linear-gradient(100deg,#ffc83d,#ff8a1f);justify-content:center;gap:16px">{I(GLOBE,46,2)}{I('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>',34,2.600)}</div>
 <div class="x" style="left:390px;top:166px">{wm(300)}</div><div class="x" style="right:66px;top:164px">{I(BELL,76,1.700)}</div>
-<div class="x f" style="left:44px;top:290px;gap:18px">
+<div class="x f" style="left:44px;top:290px;gap:36px">
 {st(w(128),'قصة','#3a3a3f').replace('</div></div><span>','</div><div style="position:absolute;right:2px;bottom:2px;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#ffc83d,#ff8a1f);border:6px solid #000;display:grid;place-items:center">'+I('<path d="M12 5v14M5 12h14"/>',38,3.200)+'</div></div><span>',1)}
 {st(f'<div style="width:100%;height:100%;background:radial-gradient(circle at 28% 22%,#ffb02e,#7a3d08 38%,#0d0906 66%);display:grid;place-items:center">{I(MIC,100,2)}</div>','المنصات','linear-gradient(135deg,#ffd257,#ff8a1f)').replace('</div></div><span>','</div><div style="position:absolute;right:-14px;top:-4px;background:linear-gradient(100deg,#ff2d6b,#ff5a36);border-radius:20px;font:800 29px Inter;padding:7px 17px;border:5px solid #000">LIVE</div></div><span>',1)}
-{st(person('#1d6d8f','#0c1b33','#071019'),'سارة','linear-gradient(135deg,#2aa7d6,#1c4f8f)')}{st(person('#ff9c3a','#5b1f0c','#1c0b06'),'خالد','linear-gradient(135deg,#2aa7d6,#1c4f8f)')}</div>
+</div>{story('story1.png','control<i></i>',711)}{story('story2.png','عـمـر',1012)}<div></div>
 <div class="x card" style="left:22px;right:22px;top:604px;height:486px;padding:30px 32px">
 <div class="f" style="gap:22px"><div style="width:140px;height:140px;border-radius:50%;background:#fff;display:grid;place-items:center">{w(94)}</div><div class="f" dir="rtl" style="flex:1;height:106px;border-radius:53px;border:3px solid #ececf0;background:#2a2a2e;padding:0 46px;font-size:38px;color:#9b9ba2;justify-content:flex-end">بماذا تفكر؟</div></div>
 <div class="f" style="gap:22px;margin-top:28px"><div class="btn f">{I('<rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" stroke="none"/><path d="M5.500 17l4.500-5 3 3 2-2 3.500 4z" fill="#2a2414" stroke="none"/>',56)}صورة</div><div class="btn f">{I('<rect x="2.500" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M17 11l5-3.500v9L17 13z" fill="currentColor" stroke="none"/>',56)}فيديو</div><div class="btn f">{I('<path d="M12 5v14M5 12h14"/>',52,2.800)}إنشاء</div></div>

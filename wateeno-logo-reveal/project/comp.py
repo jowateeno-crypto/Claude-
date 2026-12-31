@@ -311,28 +311,36 @@ _box=None
 def s_phone(c,t,f):                  # 13.98 - 15.95
     global _box
     red=t>=14.97; c.clear(RED if red else LIGHT)
-    if t<15.95: c.drawImage(img('phone',min(f,478)),0,0)
     if _box is None:
         try:_box=json.load(open(HERE+'/frames/box.json'))
         except Exception:_box={}
     PC=np.mean(_box.get('455',[(540,1100)]),0); PL=np.mean(_box.get('440',[(540,1080)]),0)
-    b=_box.get(str(f)); a=p(t,14.97,15.05)*(1-p(t,15.32,15.38))
+    b=_box.get(str(f)); k=io(p(t,15.72,16.13),3); PZ=np.mean(_box.get('470',[(540,1130)]),0)
+    c.save(); c.translate(*PZ); c.scale(1+.55*k,1+.55*k); c.translate(*-PZ); c.drawImage(img('phone',min(f,485)),0,0,skia.SamplingOptions(skia.FilterMode.kLinear)); c.restore()
+    a=p(t,14.97,15.05)*(1-p(t,15.32,15.38))
     mx,my=lerp(720,792,out(p(t,14.97,15.12))),PC[1]-70
     if b and a>0:
         b=(np.mean(b,0)+(np.array(b)-np.mean(b,0))*[1.055,1.17]).tolist()      # just outside the white post, so the frame reads on the dark UI
         q=skia.Path(); q.addPoly([skia.Point(*v) for v in b],True); c.drawPath(q,P(A(WHITE,a),3))
         for x,y in b: c.drawRect(skia.Rect.MakeXYWH(x-7,y-7,14,14),P(A(WHITE,a)))
     menu(c,mx,my,p(t,15.0,15.14)*(1-p(t,15.42,15.5)),1 if t>15.1 else -1,p(t,15.22,15.27))
-    x,y=key(t,[(13.98,1000,1420),(14.35,PL[0]+20,PL[1]),(15.0,PL[0]+20,PL[1]),(15.1,PC[0]+20,PC[1]),(15.22,mx+205,my+77),(15.5,mx+205,my+77),(15.8,745,930),(16.0,745,930),(16.12,560,960)])
-    cursor(c,x,y,tag=1-p(t,14.33,14.4)+p(t,15.55,15.65),click=p(t,14.9,14.96)-p(t,15.03,15.08)+p(t,15.3,15.34)-p(t,15.4,15.44)+p(t,16.1,16.14))
-def s_end(c,t):                       # 16.15 - 17.6
-    c.clear(RED); z=430
-    for i,n in enumerate(('play','left','right','mid')):
-        t0=16.13+[0,.07,.11,.15][i]; k=back(p(t,t0,t0+.3),1.5)
-        if k<=0: continue
-        x0,y0,x1,y1=bb(n); m=((x0+x1)/2,(y0+y1)/2); s=z*k; c.drawPath(px(PT[n],s,540+m[0]*(z-s),850+m[1]*(z-s)),P(WHITE))
-    word(c,560,540,1190,WHITE,lambda i:((1-out(p(t,16.45+i*.03,16.72+i*.03)))*70,p(t,16.45+i*.03,16.62+i*.03),1))
-    x,y=key(t,[(16.12,560,960),(16.3,560,960),(16.75,850,1235)]); cursor(c,x,y,click=1-p(t,16.16,16.24))
+    x,y=key(t,[(13.98,1000,1420),(14.35,PL[0]+20,PL[1]),(15.0,PL[0]+20,PL[1]),(15.1,PC[0]+20,PC[1]),(15.22,mx+205,my+77),(15.5,mx+205,my+77),(15.67,PZ[0]+20,PZ[1]+20),(15.75,PZ[0]+20,PZ[1]+20),(16.13,560,1130)])
+    if t>15.72 and b: s_open(c,t,b)
+    cursor(c,x,y,tag=1-p(t,14.33,14.4)+p(t,15.55,15.65),click=p(t,14.9,14.96)-p(t,15.03,15.08)+p(t,15.3,15.34)-p(t,15.4,15.44)+p(t,15.68,15.72)-p(t,15.76,15.82)+p(t,16.09,16.13))
+_fin=None
+def s_open(c,t,b):                    # 15.72 -> 16.13 : the tapped post lifts off the phone and becomes the whole screen
+    """b = selection-frame corners of the post on the phone; the post itself is slightly larger"""
+    global _fin
+    if _fin is None: _fin=skia.Image.open(HERE+'/assets/final.png')
+    k=io(p(t,15.72,16.13),3.4); b=np.array(b); m=b.mean(0); w0=(b[:,0].max()-b[:,0].min())*1080/1008; h0=(b[:,1].max()-b[:,1].min())*640/588
+    w,h=lerp(w0,W+4,k),lerp(h0,H+4,k); cx,cy=lerp(m[0],W/2,k),lerp(m[1],H/2,k); r=skia.Rect.MakeXYWH(cx-w/2,cy-h/2,w,h); rad=46*math.sin(math.pi*min(1,k*1.0))
+    if 0<k<1: c.drawRoundRect(skia.Rect.MakeXYWH(cx-w/2,cy-h/2+30*k,w,h),rad,rad,P(A(BLACK,.55*math.sin(math.pi*k)),blur=60))
+    z=w/W*(1+.045*out(p(t,16.13,17.6),2)); iy=lerp(m[1],900,k)                         # calligraphy sits at y=900 on the paper
+    c.save(); q=skia.Path(); q.addRoundRect(r,rad,rad); c.clipPath(q,True); c.translate(cx,iy); c.scale(z/2,z/2); c.translate(-W,-1800); c.drawImage(_fin,0,0,skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)); c.restore()
+def s_end(c,t):                       # 16.13 - 17.6 : full-screen calligraphy, small wordmark signs it
+    c.clear(0xFFF0F0F0); s_open(c,t,_box.get('483') if _box else [(345,1022),(735,1022),(735,1243),(345,1243)])
+    c.save(); c.clipRect(skia.Rect.MakeLTRB(0,1255,W,1345)); word(c,330,540,1300,0xFF111113,lambda i:((1-out(p(t,16.42+i*.03,16.72+i*.03)))*70,p(t,16.42+i*.03,16.58+i*.03),1)); c.restore()
+    x,y=key(t,[(16.13,560,1130),(16.32,560,1130),(16.75,770,1330)]); cursor(c,x,y,click=1-p(t,16.13,16.2))
 def draw(c,t,f):
     if t<2.0: s_draw(c,t)
     elif t<4.4667: s_black(c,t)

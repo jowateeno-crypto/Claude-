@@ -210,7 +210,7 @@ else:                  # phone 14.0s - 15.9s : the app, with reactions bursting 
             g=p(t,t0,t0+.62); e=out(g,2); q=Vector((math.cos(ang)*4.3*e,-.5-3.2*g*rn,math.sin(ang)*5.2*e)); on=1 if g>0 else 0
             x.location=q; x.scale=(max(.0001,r*on*back(p(g,0,.35),1.5)),)*3; x.rotation_euler=(rs*g*.5,rs*.4+rs*g*.4,-.25*math.cos(ang)); 
             for a in('location','scale','rotation_euler'): x.keyframe_insert(a,frame=f)
-        beat=.06*math.sin(math.pi*p(t,15.32,15.42)); bye=inn(p(t,15.66,15.92),3)
+        beat=.06*math.sin(math.pi*p(t,15.32,15.42)); bye=0
         s=1.21*lerp(.5,1,back(p(t,13.97,14.22)))*lerp(1,1.17,back(p(t,14.95,15.18),1.2))
         root.scale=(s,)*3; root.keyframe_insert('scale',frame=f); sc=(1-beat+.08*math.sin(math.pi*p(t,15.42,15.62)))*(1-bye); spin.scale=(max(.0001,sc),)*3; spin.keyframe_insert('scale',frame=f)
         yaw=lerp(-2*math.pi-.5,-.30,out(p(t,13.97,14.6),4))+.14*p(t,14.6,15); yaw=lerp(yaw,0,p(t,14.95,15.1))
