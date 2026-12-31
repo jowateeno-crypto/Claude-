@@ -2,7 +2,7 @@
 import skia, sys, os, numpy as np
 from common import *
 END=17.6
-RED=0xFFDB0012; BLACK=0xFF000000; WHITE=0xFFFFFFFF; YEL=0xFFFDB913; GREY=0xFFD6D4D7; LIGHT=0xFFE4E4E4
+RED=0xFFC70015; BLACK=0xFF000000; WHITE=0xFFFFFFFF; YEL=0xFFFDB913; GREY=0xFFD6D4D7; LIGHT=0xFFE4E4E4
 F=lambda s,w=700: skia.Font(skia.Typeface('Inter',skia.FontStyle(w,5,skia.FontStyle.kUpright_Slant)),s)
 def A(col,a): return (col&0xFFFFFF)|(int(255*clamp(a))<<24)
 def mixc(a,b,k):
@@ -83,10 +83,10 @@ def shaded(c,s,cx,cy,mode='silver',a=1,shadow=0):
 # ---------- scenes
 def s_draw(c,t):                      # 0 - 2.0
     c.clear(RED); wR=.30
-    g=out(p(t,-.1,.28)); sk=io(p(t,.72,1.05)); ser=back(p(t,1.05,1.32),1.3); dup=io(p(t,.34,.52))
-    a=1-p(t,1.85,2.0)
+    g=1-math.exp(-t*19); sk=io(p(t,.72,1.05)); ser=back(p(t,1.05,1.32),1.3); dup=io(p(t,.40,.62))
+    a=1
     # left piece: rect grows -> skews -> gets its serifs
-    xL=lerp(lx0+.2,LQ[0][0],sk); base=lrect(lx0+.17,wR); base=(base-base[0])*[lerp(.75,1,g),lerp(.72,1,g)]+base[0]
+    xL=lerp(lx0+.2,LQ[0][0],sk); base=lrect(lx0+.17,wR); base=(base-[lx0+.17,0])*[lerp(.6,1,g),lerp(.58,1,g)]+[lx0+.17,0]
     left=lerp(lerp(base,LQ,sk),LO,ser)
     r0=lrect(lx0+.17,wR); r1=lrect(rx1-.17-wR,wR); right=lerp(lerp(lerp(r0,r1,dup),RQ,sk),RO,ser)
     ys,xs=CY,CX
@@ -98,7 +98,7 @@ def s_draw(c,t):                      # 0 - 2.0
         for u,v in((q[0],q[3]),(q[1],q[2])):
             u,v=u*S+[CX,CY],v*S+[CX,CY]; d=(v-u)/np.linalg.norm(v-u); guide(c,*(u-d*2200),*(v+d*2200),ga)
     for y in (left[0][1],left[150][1]): guide(c,0,CY+y*S,W,CY+y*S,ga)
-    fill=P(A(WHITE,.2*a)); act=lambda k:P(A(WHITE,a*lerp(.45,1,k)),lerp(2,4,k))
+    fill=P(A(0xFFFF94E0,.21*a)); act=lambda k:P(A(WHITE,a*lerp(.45,1,k)),lerp(2,4,k))
     if dup>0: c.drawPath(px(right),fill); c.drawPath(px(right),act(1-p(t,.6,.75) if t<.9 else p(t,1.0,1.1)*(1-p(t,1.35,1.5))))
     c.drawPath(px(left),fill); c.drawPath(px(left),act(1-p(t,.25,.4) if t<.6 else p(t,.68,.76)*(1-p(t,1.35,1.5))))
     mk=back(p(t,1.12,1.36),1.3)
@@ -114,16 +114,16 @@ def s_draw(c,t):                      # 0 - 2.0
         c.drawPath(q,n); c.drawPath(q,P(A(WHITE,.3*a*p(t,1.55,1.68))))
     slider(c,t)
     L=lambda v:(CX+v[0]*S,CY+v[1]*S)
-    ks=[(0,*L(base[60])),(.34,*L(LQ[0]*0+r0[60])),(.52,*L(r1[60])),(.66,*L(r1[60])),(.74,*L(r0[120]+[0,.01])),(1.05,*L(LQ[120]+[0,.01])),(1.12,*L(RO[180])),(1.3,*L((mx1,my1))),(1.38,*L((px0,py0))),(1.6,*L((px1,cc[1]))),(1.72,*SL(0)),(1.8,*SL(0)),(1.8,*SL(0))]
-    if t<.34: pos=L(base[60])
+    ks=[(0,*L(base[60])),(.40,*L(LQ[0]*0+r0[60])),(.62,*L(r1[60])),(.68,*L(r1[60])),(.74,*L(r0[120]+[0,.01])),(1.05,*L(LQ[120]+[0,.01])),(1.12,*L(RO[180])),(1.3,*L((mx1,my1))),(1.38,*L((px0,py0))),(1.6,*L((px1,cc[1]))),(1.72,*SL(0)),(1.8,*SL(0)),(1.8,*SL(0))]
+    if t<.40: pos=L(base[60])
     elif t<1.8: pos=key(t,ks)
     else: pos=SL(slk(t))
     cursor(c,*pos,click=p(t,1.72,1.78))
 SY=1318
-def slk(t): return io(p(t,1.8,2.22),2)
+def slk(t): return io(p(t,1.87,2.07),2)
 def SL(k): return (lerp(330,750,k),SY)
 def slider(c,t,dark=0):
-    a=p(t,1.55,1.68)*(1-p(t,2.3,2.45))
+    a=p(t,1.55,1.68)*(1-p(t,2.12,2.42))
     if a<=0: return
     x,_=SL(slk(t)); c.drawLine(330,SY,750,SY,P(A(WHITE if dark else BLACK,.35*a),5)); c.drawLine(330,SY,x,SY,P(A(WHITE,a),5)); c.drawCircle(x,SY,13,P(A(WHITE,a)))
 DIR=np.array([.318,.948]); OFF=DIR*.80            # guide direction = slope of the W's own stems
@@ -137,8 +137,8 @@ def smoothfill(c,q,z,k):
 def tri(z,x,y): return px(PT['play'],z,x-TC[0]*z,y-TC[1]*z)
 def s_black(c,t):                     # 2.0 - 4.47
     c.clear(BLACK)
-    z=key(t,[(1.95,560),(2.2,380),(2.85,372),(3.12,520),(4.45,560)],lambda k:out(k,3))[0]
-    fk=out(p(t,1.86,2.85),1.6); hk=p(t,2.92,3.02); rk=p(t,3.1,3.35); dk=out(p(t,3.42,3.66),4)
+    z=key(t,[(1.95,560),(2.2,380),(2.97,372),(3.2,546),(4.45,560)],lambda k:out(k,3))[0]
+    fk=lerp(.36,1,out(p(t,2.0,2.85),1.5)); hk=p(t,2.97,3.03); rk=p(t,3.1,3.35); dk=out(p(t,3.445,3.70),3)
     tx,ty=CX+TC[0]*z,CY+TC[1]*z; gx,gy=tx+OFF[0]*dk*z,ty+OFF[1]*dk*z
     dock=io(p(t,3.84,4.04),3)
     if dk>0:
@@ -158,7 +158,7 @@ def s_black(c,t):                     # 2.0 - 4.47
     if hk>0:
         fill=mixc(mixc(WHITE,0xFF85858B,hk),0xFF7A000E,rk); line=mixc(WHITE,0xFFE01030,rk); zz=z*lerp(1.0,.115,dock); x,y=lerp(gx,DOCK[0],dock),lerp(gy,DOCK[1],dock)-60*math.sin(math.pi*dock)
         press=p(t,4.30,4.35)-p(t,4.42,4.46); q=tri(zz*(1-.12*press),x,y); c.drawPath(q,P(mixc(fill,WHITE,p(dock,.6,1)))); c.drawPath(q,P(A(mixc(line,WHITE,p(dock,.6,1)),hk),lerp(3.5,1.5,dock)))
-    if t<2.3: cursor(c,*SL(slk(t)),a=1-p(t,2.2,2.3),click=1)
+    if t<2.3: cursor(c,*SL(slk(t)),a=1-p(t,2.1,2.28),click=1)
     elif t<3.42: x,y=key(t,[(2.5,800,1270),(2.8,tx-4,ty)],out); cursor(c,x,y,a=p(t,2.5,2.62),click=p(t,2.88,2.94)-p(t,3.0,3.06)+p(t,3.38,3.42))
     elif t<3.84: cursor(c,gx-4,gy,click=1-p(t,3.68,3.72))
     else: x,y=key(t,[(3.84,gx-4,gy),(4.04,DOCK[0]+4,DOCK[1]+6),(4.5,DOCK[0]+4,DOCK[1]+6)]); cursor(c,x,y,click=p(t,4.30,4.35))
@@ -215,9 +215,9 @@ def s_small(c,t):                     # 6.95 - 7.47
 WY=960
 def word(c,s,cx,cy,col,off=None):
     for i,l in enumerate(LET):
-        dy,a,sc=off(i) if off else (0,1,1)
+        dy,a,sc,*dx=off(i) if off else (0,1,1)
         if a<=0: continue
-        c.save(); c.translate(cx,cy+dy); c.scale(s,s)
+        c.save(); c.translate(cx+(dx[0] if dx else 0),cy+dy); c.scale(s,s)
         if sc!=1: b=l.getBounds(); c.translate(b.centerX(),b.bottom()); c.scale(sc,sc); c.translate(-b.centerX(),-b.bottom())
         c.drawPath(l,P(A(col,a))); c.restore()
 def grid(c,col,a):
@@ -227,12 +227,12 @@ def grid(c,col,a):
 def s_word(c,t):                      # 7.47 - 9.47
     top,bot=WY-.0890*940,WY+.0890*940
     if t<7.97:
-        c.clear(0xFFE7E6EA); grid(c,BLACK,.07); s=lerp(960,930,p(t,7.47,7.97)); h=.089*s
+        c.clear(0xFFE7E6EA); grid(c,BLACK,.11); s=940; h=.089*s
         ga=p(t,7.47,7.6)
         c.drawRect(skia.Rect.MakeLTRB(0,WY-h-26,W,WY-h),P(A(RED,.2*ga))); c.drawRect(skia.Rect.MakeLTRB(0,WY+h,W,WY+h+26),P(A(RED,.2*ga)))
         q=skia.Path(); q.addOval(skia.Rect.MakeLTRB(-260,WY-h*2.2,W+260,WY+h*2.2)); c.drawPath(q,P(A(RED,.4*ga),2,PathEffect=DOT))
         def off(i): 
-            j=max(0,i-1) if i>0 else 0; k=out(p(t,7.45+j*.035,7.68+j*.035),4); return ((1-k)*(-190 if j%2 else 190),min(1,k*1.6),1)
+            j=max(0,i-1) if i>0 else 0; k=out(p(t,7.41+j*.022,7.64+j*.022),4); return ((1-k)*(-190 if j%2 else 190),min(1,k*1.6),1,(20+i*30)*(1-out(p(t,7.45,7.95),2.6)))
         c.save(); c.clipRect(skia.Rect.MakeLTRB(0,WY-h-26,W,WY+h+26)); word(c,s,540,WY,RED,off); c.restore()
     elif t<8.47:
         c.clear(RED); a=1-p(t,8.3,8.47); grid(c,BLACK,.09*a); s=lerp(910,820,out(p(t,7.97,8.4)))*lerp(1,.8,inn(p(t,8.33,8.47))); h=.089*s
@@ -241,28 +241,35 @@ def s_word(c,t):                      # 7.47 - 9.47
         s=lerp(600,470,out(p(t,8.47,8.75))); wave=lambda t0:(lambda i:(0,1,1-.45*math.sin(math.pi*p(t,t0+i*.028,t0+.16+i*.028))))
         if t<8.97: c.clear(BLACK); word(c,s,540,WY,0xFFE3001A,wave(8.76))
         else:
-            c.clear(RED); z=inn(p(t,9.25,9.47),3); word(c,lerp(470,1500,z),lerp(540,1100,z),WY,WHITE,wave(8.90) if t<9.3 else None)
-def s_glassword(c,t,f): c.clear(RED); c.drawImage(img('word',f),0,0)
+            c.clear(RED); z=inn(p(t,9.25,9.5),4); word(c,lerp(470,1500,z),lerp(540,1100,z),WY,WHITE,wave(8.90) if t<9.3 else None)
+def _reword(f):
+    """shift the red baked into the Blender pass to RED"""
+    k=('word_r',f)
+    if k not in _c:
+        a=img('word',f).toarray(colorType=skia.kRGBA_8888_ColorType).astype(np.float32); w=np.clip((a[...,0]-np.maximum(a[...,1],a[...,2]))/201,0,1); a[...,0]-=20*w; a[...,2]+=3*w
+        _c[k]=skia.Image.fromarray((a+.5).clip(0,255).astype(np.uint8),colorType=skia.kRGBA_8888_ColorType)
+    return _c[k]
+def s_glassword(c,t,f): c.clear(RED); c.drawImage(_reword(f),0,0)
 def s_pal(c,t):                       # 10.5 - 11.97
-    c.clear(GREY); x0,w=235,152.5; hh=690; cols=[0xFF9E000D,RED,WHITE,BLACK]; m=io(p(t,11.36,11.62),3)
-    tgt=[('left',0xFFC80312),('mid',0xFF900009),('play',0xFFE60616),('right',0xFFBB0211)]; z=lerp(470,330,out(p(t,11.5,11.9)))
+    c.clear(GREY); x0,w=235,152.5; hh=690; cols=[0xFF9E000D,RED,WHITE,BLACK]; m=io(p(t,11.36,11.60),3)
+    tgt=[('left',0xFFC80312),('mid',0xFF900009),('play',0xFFE60616),('right',0xFFBB0211)]; z=lerp(470,322,io(p(t,11.42,11.66),2))
     if t<11.62:
         O={'left':(LO,),'mid':(MO,),'right':(RO,)}
         for i,(n,tc) in enumerate(tgt):
-            k=back(p(t,10.45+i*.03+(.05 if i in(0,3) else 0),10.72+i*.03),1.2); ex=inn(p(t,11.25,11.36))*(.05 if i==2 else 0); h=hh*k*(1-ex)
+            d=(.05,0,.02,.045)[i]; k=lerp(.2,1,back(p(t,10.44+d,10.70+d),1.2)); w0=io(p(t,11.30,11.47),2); ex=inn(p(t,11.25,11.36))*0; h=hh*k*(1-ex)*(1-.66*w0 if i==2 else 1)
             r=lrect(0,1)*[w,h]+[x0+i*w,960]
             if n=='play':
                 o=PT['play']; br=int(np.argmax(o[:,0])); up=sorted((o[br-5],o[(br+5)%len(o)]),key=lambda v:v[1]); o,_=corr(o,[o[np.argmin(o@[1,1.8])],up[0],up[1],o[np.argmin(o@[1,-1.8])]])
             else: o=O[n][0]
-            pts=lerp(r,o*470+[540,960],m) if m>0 else r
-            c.drawPath(path([pts]),P(mixc(cols[i],tc,m)))
-            a=p(t,10.6,10.75)*(1-p(t,11.33,11.42))
+            pts=lerp(r,o*z+[540,960],m) if m>0 else r
+            c.drawPath(path([pts]),P(mixc(cols[i],tc,p(t,11.45,11.52) if i==2 else out(p(t,11.30,11.60),1.3))))
+            a=p(t,10.52,10.63)*(1-p(t,11.35,11.45))
             if a>0:
                 c.save(); c.translate(x0+(i+.5)*w,960); c.rotate(-90)
-                if i==2: word(c,430,0,0,BLACK,lambda _:(0,a,1))
-                else: s=['#9E000D','#DB0012','','#000000'][i]; ft=F(22,600); c.drawString(s,-ft.measureText(s)/2,8,ft,P(A(WHITE,a)))
+                if i==2: c.clipRect(skia.Rect.MakeLTRB(-h/2,-w/2,h/2,w/2)); word(c,430*min(1,h/520),0,0,BLACK,lambda _:(0,a,1))
+                else: s=['#9E000D','#C70015','','#000000'][i]; ft=F(22,600); c.drawString(s,-ft.measureText(s)/2,8,ft,P(A(WHITE,a)))
                 c.restore()
-    else: shaded(c,z,540,960,'red')
+    if t>11.54: shaded(c,z,540,960,'red',p(t,11.54,11.62))
 IRI=skia.RuntimeEffect.MakeForShader('''
 uniform float t; uniform float3 g; uniform float3 f;
 half3 ramp(float x){ x=fract(x); 
@@ -271,13 +278,13 @@ half3 ramp(float x){ x=fract(x);
  half3 r=c[0]; for(int i=0;i<12;i++){ r=mix(r,c[i+1],half(smoothstep(s[i],s[i+1],x))); } return r; }
 half4 main(float2 p){ float2 q=(p-g.xy)/g.z; float ca=cos(f.x),sa=sin(f.x); float2 r=float2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
  float d=length(r-float2(.55*f.z,-.38)); float v=.62*r.y+.55*d*d*.7+.13*sin(r.x*2.6+t*1.2+f.y*4.)-t*.40+f.y;
- half3 c=ramp(v); float sh=.93+.10*sin(r.x*3.2+t*1.6+f.y*6.); c=c*half(sh)+half3(.05)*half(smoothstep(.96,1.02,sh)); return half4(clamp(c,half3(0),half3(1)),1); }''')
+ half3 c=ramp(v); float sh=1.0+.07*sin(r.x*3.2+t*1.6+f.y*6.); c=c*half(sh)+half3(.05)*half(smoothstep(1.02,1.08,sh)); return half4(clamp(c,half3(0),half3(1)),1); }''')
 IRI=IRI[0] if isinstance(IRI,tuple) else IRI
 def fl(*v): return skia.Data.MakeWithCopy(np.array(v,np.float32).tobytes())
 def s_iri(c,t):                       # 11.97 - 12.97
-    c.clear(RED); sk=(1-out(p(t,11.95,12.25)))*.16-inn(p(t,12.8,12.99))*.10; c.translate(540,940); c.concat(skia.Matrix([1-abs(sk),0,0,sk,1,0,0,0,1])); c.translate(-540,-940); z=560*lerp(.72,1,back(p(t,11.93,12.2)))*lerp(1,.45,inn(p(t,12.8,12.99))); cx,cy=540,940
+    c.clear(RED); sk=(1-out(p(t,11.95,12.2)))*.05; c.translate(540,940); c.concat(skia.Matrix([1-abs(sk),0,0,sk,1,0,0,0,1])); c.translate(-540,-940); z=560*lerp(.74,1,out(p(t,11.95,12.2)))*lerp(1,.80,inn(p(t,12.84,13.0))); cx,cy=540,940
     w=path(PT.values(),z,cx,cy)
-    c.save(); c.translate(0,34); c.drawPath(w,P(A(0xFF50000A,.9),blur=85)); c.translate(0,40); c.drawPath(w,P(A(0xFF50000A,.6),blur=130)); c.restore()
+    c.save(); c.translate(0,34); c.drawPath(w,P(A(0xFF50000A,.9),blur=85)); c.translate(20,50+50*p(t,12,13)); c.drawPath(w,P(A(0xFF50000A,.75),blur=130)); c.restore()
     for n in ORDER:
         pn=P(WHITE); pn.setShader(IRI.makeShader(fl(t-12,cx,cy,z,*{'left':(-.32,.02,1),'mid':(.1,.30,-1),'right':(.32,.55,-1),'play':(0,.80,1)}[n]))); c.drawPath(px(PT[n],z,cx,cy),pn)
     c.save(); c.clipPath(w,True); c.drawPath(w,P(A(WHITE,.35),12,blur=3)); c.drawPath(w,P(A(WHITE,.95),5)); c.restore()
@@ -289,13 +296,14 @@ half4 main(float2 p){ float2 q=(p-g.xy)/g.z; float d=dot(q,q); if(d>1.) return h
  float3 n=float3(q.x,q.y,sqrt(1.-d)); float s=sin(yaw),c=cos(yaw); float3 m=float3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
  half3 col=half3(.0); if(m.z>0.){ float2 uv=float2(atan(m.x,m.z),asin(m.y))*(1024./2.7)+512.; col=tex.eval(uv).rgb; }
  float3 L=normalize(float3(.25,-.75,.75)); float df=max(dot(n,L),0.); float sp=pow(max(dot(normalize(L+float3(0,0,1)),n),0.),14.);
- float sh=mix(1.,.55+.62*df,lit); half3 r=col*half(sh)+half3((.018+.16*df*df+.30*sp)*lit); float a=1.-smoothstep(1.-2.5/g.z,1.,sqrt(d)); return half4(r*half(a),half(a)); }''')
+ float sh=mix(1.,.55+.62*df,lit); half3 r=col*half(sh)+half3((.018+.16*df*df+.17*sp)*lit); float a=1.-smoothstep(1.-2.5/g.z,1.,sqrt(d)); return half4(r*half(a),half(a)); }''')
 SPH=SPH[0] if isinstance(SPH,tuple) else SPH
 def s_ball(c,t):                      # 12.97 - 13.98
-    bg=mixc(0xFF262626,0xFF3C3C3C,p(t,13.3,13.65)); bg=mixc(bg,LIGHT,inn(p(t,13.62,14.0),2)); c.clear(bg)
-    r=lerp(1100,150,out(p(t,12.95,13.12),3)); r=lerp(r,178,spring(t-13.12,2.4,7)); r*=lerp(1,1.0,1); bl=lerp(120,0,p(t,12.95,13.12))+26*math.sin(math.pi*p(t,13.18,13.34))
-    yaw=2.4*inn(p(t,13.5,13.98),2); lit=p(t,13.4,13.62); y=960-10*math.sin(math.pi*p(t,13.5,13.9)); r*=1+.25*inn(p(t,13.86,13.99))
-    if bl>.5: c.drawCircle(540,y,r,P(BLACK,blur=bl)); c.save(); c.translate(540,y); z=lerp(230,152,p(t,12.95,13.12)); shaded(c,z,0,0,'red'); c.restore()
+    bg=mixc(0xFF2D2D2D,0xFF3F3F3F,p(t,13.3,13.65)); bg=mixc(bg,LIGHT,inn(p(t,13.62,14.0),2.7)); c.clear(bg)
+    lin=lambda k:k
+    r=key(t,[(12.98,1900),(13.0,1500),(13.034,560),(13.1,214),(13.267,124)],lin)[0]; r=lerp(r,178,spring(t-13.267,2.4,9)); bl=key(t,[(13.0,90),(13.034,55),(13.1,12),(13.2,3),(13.267,.8)],lin)[0]
+    yaw=1.35*inn(p(t,13.4,13.98),2.4); lit=p(t,13.4,13.62); y=960-10*math.sin(math.pi*p(t,13.5,13.9)); r*=1+.25*inn(p(t,13.86,13.99))
+    if t<13.38: c.drawCircle(540,y,r,P(BLACK,blur=bl)); c.save(); c.translate(540,y); z=key(t,[(12.98,285),(13.0,250),(13.034,172),(13.1,140),(13.38,154)],lin)[0]; shaded(c,z,0,0,'red'); c.restore()
     else:
         ch=skia.RuntimeEffectChildPtr(BALL.makeShader(skia.TileMode.kClamp,skia.TileMode.kClamp,skia.SamplingOptions(skia.FilterMode.kLinear,skia.MipmapMode.kLinear)))
         pn=P(WHITE); pn.setShader(SPH.makeShader(fl(540,y,r,yaw,lit),skia.SpanRuntimeEffectChildPtr(ch,1))); c.drawCircle(540,y,r+2,pn)
